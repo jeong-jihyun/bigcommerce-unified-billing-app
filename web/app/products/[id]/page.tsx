@@ -63,7 +63,7 @@ export default function ProductPage() {
                     {p.variants.map((v) => (
                       <tr key={v.id}>
                         <th scope="row">{v.label}</th>
-                        <td className={bad("CAT-003", v.id) ? "bad" : undefined}>{v.sku}</td>
+                        <td className={bad("CAT-003", v.id) ? "bad" : undefined}>{v.sku.trim() || t.l.empty}</td>
                         <td className={bad("CAT-004", v.id) ? "bad" : undefined}>{v.price === null ? t.l.inherits : money(v.price, lang)}</td>
                         <td className={bad("CAT-005", v.id) ? "bad" : undefined}>{v.weight === null ? t.l.inherits : weight(v.weight)}</td>
                       </tr>

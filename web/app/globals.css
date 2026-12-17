@@ -194,6 +194,13 @@ a.back { text-decoration: none; }
 .d-fail svg { flex: none; }
 .d-fail .btn { white-space: normal; max-width: 100%; }
 .d-fail p { flex: 1 1 200px; }
+.drafts.log { margin-top: 14px; }
+.drafts.log li { grid-template-columns: minmax(0, 1fr); }
+.drafts.log li > * { grid-column: 1; }
+.log .diff span { overflow-wrap: anywhere; }
+.undone { font-size: 14px; color: var(--muted); }
+.scope { margin-top: 16px; }
+.confirm .facts { margin-bottom: 12px; max-height: 40dvh; overflow-y: auto; }
 .approve-bar { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); margin: 0 -20px -20px; padding: 12px 20px; background: var(--surface); border-top: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); }
 .btn.primary:disabled { background: #e4e9f1; color: var(--muted); opacity: 1; }
 .after-card { margin-top: 16px; }
@@ -271,6 +278,9 @@ a.back { text-decoration: none; }
   .fix-end .btn { width: auto; min-width: 220px; }
   .drafts li { grid-template-columns: 32px minmax(0, 1fr) auto; }
   .drafts .d-act { grid-column: 3; grid-row: 1; }
+  .drafts.log li { grid-template-columns: minmax(0, 1fr) auto; }
+  .drafts.log li > .d-act { grid-column: 2; grid-row: 1; }
+  .drafts.log li > .diff, .drafts.log li > .d-fail { grid-column: 1 / -1; }
   .diff { grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); gap: 14px; align-items: center; }
   .diff > svg { transform: none; }
   .drafts li > .diff, .drafts li > .d-fail { grid-column: 2 / -1; }

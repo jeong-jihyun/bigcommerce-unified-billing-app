@@ -30,9 +30,6 @@ export function IssuePanel({ issue, onClose }: { issue: Issue | null; onClose: (
         <dl className="facts">
           <div><dt>{t.l.why}</dt><dd>{t.rules[issue.rule].body}</dd></div>
           <div><dt>{t.l.current}</dt><dd><strong>{issueValue(issue, p, t, lang)}</strong></dd></div>
-          {issue.conflictsWith && (
-            <div><dt>{t.l.alsoUsedBy}</dt><dd>{issue.conflictsWith.map((id) => <Link key={id} className="link" href={`/products/${id}`}>{products.find((x) => x.id === id)?.name}</Link>)}</dd></div>
-          )}
           <div><dt>{t.l.field}</dt><dd><code>{issue.field}</code></dd></div>
           <div><dt>{t.l.note}</dt><dd>{t.notes[issue.rule]}</dd></div>
         </dl>

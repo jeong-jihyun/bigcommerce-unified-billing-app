@@ -1,5 +1,5 @@
 import "server-only";
-import { applyDraft, type Draft, type Failure } from "../changes";
+import { type Applied, applyDraft, type Draft, type Failure, revert } from "../changes";
 import type { StoreInfo } from "../store-info";
 import type { Product } from "../types";
 import { BC_API, clientSecret } from "./config";
@@ -94,33 +94,40 @@ async function readOne(ctx: Ctx, id: number): Promise<Product | null> {
   return toProduct((await r.json()).data, await categories(ctx));
 }
 
-export type ApplyResult = { product: Product } | { failure: Failure; product?: Product };
+export type ApplyResult = { product: Product; imageId?: number } | { failure: Failure; product?: Product };
+export type Job = { mode: "apply"; draft: Draft } | { mode: "undo"; entry: Applied };
+
 /** 최신 값을 다시 읽어 같을 때만 쓰기. 쓰고 나서 실제로 저장된 값을 다시 읽어 돌려준다. */
-export async function applyToStore(ctx: Ctx, d: Draft): Promise<ApplyResult> {
+export async function applyToStore(ctx: Ctx, job: Job): Promise<ApplyResult> {
   const busy: ApplyResult = { failure: { kind: "busy" } };
+  const d = job.mode === "apply" ? job.draft : job.entry;
   let latest: Product | null;
   try { latest = await readOne(ctx, d.productId); } catch (e) {
     if (e instanceof HttpError && e.status === 401) throw e;
     return busy;
   }
   if (!latest) return { failure: { kind: "gone" } };
-  const checked = applyDraft([latest], d);
+  const checked = job.mode === "apply" ? applyDraft([latest], job.draft) : revert([latest], job.entry);
   if ("failure" in checked) return { failure: checked.failure, product: latest };
 
   const base = `/v3/catalog/products/${d.productId}`;
   let r: Response;
   try {
-    r = d.field === "images" ? await bc(ctx, `${base}/images`, { method: "POST", body: { image_url: d.after, is_thumbnail: true } })
-      : await bc(ctx, d.variantId === undefined ? base : `${base}/variants/${d.variantId}`, { method: "PUT", body: { [d.field]: d.after } });
+    if (d.field !== "images") {
+      const value = job.mode === "apply" ? job.draft.after : job.entry.before;
+      r = await bc(ctx, d.variantId === undefined ? base : `${base}/variants/${d.variantId}`, { method: "PUT", body: { [d.field]: value } });
+    } else if (job.mode === "apply") r = await bc(ctx, `${base}/images`, { method: "POST", body: { image_url: d.after, is_thumbnail: true } });
+    else r = await bc(ctx, `${base}/images/${job.entry.imageId}`, { method: "DELETE" }); // 우리가 넣은 그 이미지만 지운다
   } catch { return busy; }
   if (r.status === 401) throw new HttpError(401, "uninstalled");
   if (!r.ok) {
-    console.error("catalog-check write", d.field, r.status);
+    console.error("catalog-check write", job.mode, d.field, r.status);
     if (d.field === "sku" && (r.status === 409 || r.status === 422)) return { failure: { kind: "invalid", error: "skuTaken" } };
     if (r.status === 404) return { failure: { kind: "gone" } };
     if (r.status === 429 || r.status >= 500) return busy;
     return { failure: { kind: "rejected" } };
   }
+  const added = d.field === "images" && job.mode === "apply" ? Number((await r.json().catch(() => null))?.data?.id) : NaN;
   const after = await readOne(ctx, d.productId).catch(() => null);
-  return { product: after ?? checked.products[0] };
+  return { product: after ?? checked.products[0], ...(added > 0 ? { imageId: added } : {}) };
 }

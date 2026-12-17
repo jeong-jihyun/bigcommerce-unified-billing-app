@@ -1,4 +1,4 @@
-import type { Draft, Failure } from "./changes";
+import type { Applied, Draft, Failure } from "./changes";
 import type { StoreInfo } from "./store-info";
 import type { Product } from "./types";
 
@@ -47,8 +47,9 @@ export async function fetchProducts(onRead: (read: number, total: number) => voi
   }
   return [...all.values()];
 }
+type Saved = { product?: Product; imageId?: number; failure?: Failure };
+const post = (body: object) => call<Saved>("/api/apply", { method: "POST", body: JSON.stringify(body) });
 export const sendDraft = (d: Draft) =>
-  call<{ product?: Product; failure?: Failure }>("/api/apply", {
-    method: "POST",
-    body: JSON.stringify({ productId: d.productId, variantId: d.variantId, field: d.field, before: d.before, after: d.after }),
-  });
+  post({ productId: d.productId, variantId: d.variantId, field: d.field, before: d.before, after: d.after });
+export const sendUndo = (a: Applied) =>
+  post({ undo: true, productId: a.productId, variantId: a.variantId, field: a.field, before: a.before, after: a.after, imageId: a.imageId });

@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { type Applied, applyDraft, applyEdit, type Draft, type Edit, type Failure } from "@/lib/changes";
+import { type Applied, applyDraft, applyEdit, type Draft, type Edit, type Failure, readValue, revert } from "@/lib/changes";
 import { DEMO_PRODUCTS } from "@/lib/demo-catalog";
 import { DICT, LANG_COOKIE, type Lang } from "@/lib/i18n";
-import { fetchProducts, fetchStore, LiveError, type Problem, readEntry, sendDraft } from "@/lib/live";
+import { fetchProducts, fetchStore, LiveError, type Problem, readEntry, sendDraft, sendUndo } from "@/lib/live";
 import { setUnits } from "@/lib/present";
 import { runChecks, worstByProduct } from "@/lib/rules";
 import type { StoreInfo } from "@/lib/store-info";
@@ -166,6 +166,10 @@ function useAppState(initialLang: Lang) {
     commit((d) => ({ ...d, drafts: [...d.drafts.filter((x) => !ids.has(x.id)), ...next] }));
   }, [commit]);
 
+  const replaceLive = useCallback((fresh?: Product) => {
+    if (fresh) setLive((now) => now && now.map((p) => (p.id === fresh.id ? fresh : p)));
+  }, []);
+
   /** 승인한 수정안을 하나씩 반영한다. 실패한 것은 이유와 함께 대기 목록에 남는다. */
   const approve = useCallback(async (ids: string[], demo: DemoCase, onStep: (n: number) => void): Promise<Outcome | null> => {
     if (running.current) return null;
@@ -176,12 +180,15 @@ function useAppState(initialLang: Lang) {
         const d = dbRef.current.drafts.find((x) => x.id === id);
         if (!d) continue;
         let failure: Failure | undefined;
+        let saved: Product | undefined;
+        let imageId: number | undefined;
         if (isLive.current) {
           try {
             const r = await sendDraft(d);
             failure = r.failure;
-            const fresh = r.product;
-            if (fresh) setLive((now) => now && now.map((p) => (p.id === fresh.id ? fresh : p)));
+            saved = r.product;
+            imageId = r.imageId;
+            replaceLive(r.product);
           } catch (e) {
             failure = { kind: "busy" };
             if (e instanceof LiveError && e.problem === "expired") setProblem("expired");
@@ -191,6 +198,7 @@ function useAppState(initialLang: Lang) {
           if (n === 0 && demo === "conflict") commit((x) => ({ ...x, edits: [...x.edits, coworkerEdit(d)] }));
           const r = n === 0 && demo === "busy" ? { failure: { kind: "busy" } as Failure } : applyDraft(build(dbRef.current.edits), d);
           if ("failure" in r) failure = r.failure;
+          else saved = r.products.find((p) => p.id === d.productId);
         }
         if (failure) {
           const why = failure;
@@ -199,11 +207,12 @@ function useAppState(initialLang: Lang) {
         } else {
           out.saved++;
           const { productId, variantId, field, rule, before, after } = d;
+          const stored = field !== "images" && saved ? readValue([saved], d) : undefined;
           commit((x) => ({
             ...x,
             edits: isLive.current ? x.edits : [...x.edits, { productId, variantId, field, value: after }],
             drafts: x.drafts.filter((y) => y.id !== id),
-            log: [{ id: `${id}@${Date.now()}`, productId, variantId, field, rule, before, after, at: Date.now() }, ...x.log],
+            log: [{ id: `${id}@${Date.now()}`, productId, variantId, field, rule, before, after: stored ?? after, at: Date.now(), name: saved?.name, imageId }, ...x.log],
           }));
         }
         onStep(n + 1);
@@ -212,12 +221,43 @@ function useAppState(initialLang: Lang) {
       running.current = false;
     }
     return out;
-  }, [commit]);
+  }, [commit, replaceLive]);
+
+  /** 반영한 값 하나를 예전 값으로. 성공하면 null, 못 하면 이유를 돌려준다. */
+  const undo = useCallback(async (id: string): Promise<Failure | null> => {
+    const a = dbRef.current.log.find((x) => x.id === id);
+    if (!a || a.undo || a.undoneAt || running.current) return { kind: "busy" };
+    running.current = true;
+    try {
+      if (isLive.current) {
+        const r = await sendUndo(a);
+        replaceLive(r.product);
+        if (r.failure) return r.failure;
+      } else {
+        await wait(350);
+        const r = revert(build(dbRef.current.edits), a);
+        if ("failure" in r) return r.failure;
+        const value = a.field === "images" ? readValue(r.products, a)! : a.before;
+        commit((x) => ({ ...x, edits: [...x.edits, { productId: a.productId, variantId: a.variantId, field: a.field, value }] }));
+      }
+      const at = Date.now();
+      commit((x) => ({
+        ...x,
+        log: [{ ...a, id: `${a.id}~undo`, before: a.after, after: a.before, at, undo: true }, ...x.log.map((y) => (y.id === id ? { ...y, undoneAt: at } : y))],
+      }));
+      return null;
+    } catch (e) {
+      if (e instanceof LiveError && e.problem === "expired") setProblem("expired");
+      return { kind: "busy" };
+    } finally {
+      running.current = false;
+    }
+  }, [commit, replaceLive]);
 
   const scanView = useMemo(() => ({ state: scan.state, read: scan.read, total: scan.total, result }), [scan.state, scan.read, scan.total, result]);
   return useMemo(
-    () => ({ lang, setLang, t, products, store, problem, retry: () => void check(false), scan: scanView, jobs: db.jobs, drafts: db.drafts, log: db.log, checkNow, reset, putDrafts, approve, toast, notify }),
-    [lang, setLang, t, products, store, problem, check, scanView, db, checkNow, reset, putDrafts, approve, toast, notify],
+    () => ({ lang, setLang, t, products, store, problem, retry: () => void check(false), scan: scanView, jobs: db.jobs, drafts: db.drafts, log: db.log, checkNow, reset, putDrafts, approve, undo, toast, notify }),
+    [lang, setLang, t, products, store, problem, check, scanView, db, checkNow, reset, putDrafts, approve, undo, toast, notify],
   );
 }
 

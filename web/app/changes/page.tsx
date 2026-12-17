@@ -2,31 +2,25 @@
 
 import { ArrowRight, Check, Trash2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { type DemoCase, type Outcome, useApp } from "@/components/app-provider";
 import { Select, Waiting } from "@/components/list-kit";
-import type { Draft, Target } from "@/lib/changes";
-import { fieldValue } from "@/lib/present";
+import { useTargetText } from "@/components/use-target-text";
+import type { Draft } from "@/lib/changes";
 
 export default function ChangesPage() {
-  const { t, lang, products, store, scan, drafts, log, putDrafts, approve, notify } = useApp();
+  const { t, store, scan, drafts, log, putDrafts, approve, notify } = useApp();
   const [off, setOff] = useState<Set<string>>(new Set()); // 기본은 모두 선택, 뺀 것만 기억
   const [demo, setDemo] = useState<DemoCase>("ok");
   const [step, setStep] = useState<{ n: number; of: number } | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const top = useRef<HTMLDivElement>(null);
-  const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
+  const { name, what, show, time } = useTargetText();
 
   const blocked = (d: Draft) => d.failure?.kind === "conflict" || d.failure?.kind === "gone" || d.failure?.kind === "invalid";
   const open = drafts.filter((d) => !blocked(d));
   const picked = open.filter((d) => !off.has(d.id));
-  const name = (x: Target) => byId.get(x.productId)?.name ?? `#${x.productId}`;
-  const what = (x: Target) => {
-    const v = byId.get(x.productId)?.variants.find((y) => y.id === x.variantId);
-    return (v ? `${t.c.option(v.label)} · ` : "") + t.c.label[x.field];
-  };
-  const show = (x: Target, v: Draft["before"]) => fieldValue(x.field, v, t, lang);
   const why = (d: Draft) =>
     d.failure?.kind === "conflict" ? t.c.fail.conflict(show(d, d.failure.current))
       : d.failure?.kind === "invalid" ? t.c.error[d.failure.error]
@@ -113,14 +107,14 @@ export default function ChangesPage() {
       )}
 
       <section className="card after-card">
-        <h2>{t.c.done}</h2>
+        <div className="wait-head"><h2>{t.c.done}</h2>{log.length > 0 && <Link className="link" href="/history">{t.nav.history}</Link>}</div>
         {log.length === 0 ? <p className="help">{t.c.doneEmpty}</p> : (
           <ul className="list">
             {log.slice(0, 5).map((a) => (
               <li key={a.id}>
                 <b>{name(a)}</b>
                 <span>{what(a)}: {show(a, a.before)} → {show(a, a.after)}</span>
-                <span>{t.c.applied} · {new Intl.DateTimeFormat(lang, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(a.at)}</span>
+                <span>{a.undo ? t.c.h.undone : t.c.applied} · {time(a.at)}</span>
               </li>
             ))}
           </ul>

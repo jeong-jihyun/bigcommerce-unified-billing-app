@@ -42,8 +42,6 @@ export type Issue = {
   variantId?: number;
   field: string;
   value: string;
-  /** CAT-003: 같은 SKU를 쓰는 다른 상품 */
-  conflictsWith?: number[];
 };
 
 export type ExceptionReason = "digital-weight" | "hidden-price";

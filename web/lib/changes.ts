@@ -8,7 +8,11 @@ export type Edit = Target & { value: Value };
 export type Failure = { kind: "conflict"; current: Value } | { kind: "busy" } | { kind: "invalid"; error: InputError } | { kind: "gone" } | { kind: "rejected" };
 /** 승인 전 수정안. before 는 수정안을 만들 때 본 값이다. */
 export type Draft = Target & { id: string; rule: RuleId; before: Value; after: string | number; failure?: Failure };
-export type Applied = Target & { id: string; rule: RuleId; before: Value; after: string | number; at: number };
+/** 반영한 기록. after 는 쇼핑몰에 실제로 저장된 값이다(저장하면서 모양이 바뀔 수 있다). */
+export type Applied = Target & {
+  id: string; rule: RuleId; before: Value; after: Value; at: number;
+  name?: string; imageId?: number; undo?: boolean; undoneAt?: number;
+};
 
 export type InputError =
   | "number" | "positive" | "decimals2" | "decimals4" | "tooBig"
@@ -108,10 +112,10 @@ export function suggest(products: Product[], t: Target, reserved: string[] = [])
     return { value: String(Number(m.toFixed(2))), basis: "median", count: ws.length };
   }
   if (t.field === "sku") {
-    const now = String(readValue(products, t) ?? "").trim();
-    if (!now) return null;
-    for (let n = 2; n < 100; n++) {
-      const s = `${now}-${n}`;
+    const base = p.sku.trim();
+    if (t.variantId === undefined || !base) return null;
+    for (let n = 1; n < 1000; n++) {
+      const s = `${base}-${n}`;
       if (!skuTaken(products, t, s) && !reserved.some((r) => norm(r) === norm(s))) return { value: s, basis: "sku" };
     }
     return null;
@@ -132,4 +136,17 @@ export function applyDraft(latest: Product[], d: Draft): { products: Product[] }
   const check = parseInput(latest, d, rawOf(d.field, d.after));
   if (!check.ok) return { failure: { kind: "invalid", error: check.error } };
   return { products: applyEdit(latest, { productId: d.productId, variantId: d.variantId, field: d.field, value: d.after }) };
+}
+
+/** 되돌리기: 반영한 값이 지금도 그대로일 때만 예전 값으로 바꾼다. */
+export function revert(latest: Product[], a: Applied): { products: Product[] } | { failure: Failure } {
+  const current = readValue(latest, a);
+  if (current === undefined) return { failure: { kind: "gone" } };
+  const target = { productId: a.productId, variantId: a.variantId, field: a.field };
+  if (a.field === "images") {
+    const n = Number(current);
+    return n > 0 ? { products: applyEdit(latest, { ...target, value: n - 1 }) } : { failure: { kind: "gone" } };
+  }
+  if (current !== a.after) return { failure: { kind: "conflict", current } };
+  return { products: applyEdit(latest, { ...target, value: a.before }) };
 }

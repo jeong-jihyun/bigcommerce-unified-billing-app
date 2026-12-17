@@ -29,7 +29,7 @@ export function issueValue(i: Issue, p: Product, t: T, lang: Lang): string {
   switch (i.rule) {
     case "CAT-001": return t.l.images(p.imageCount);
     case "CAT-002": return textValue(p.description, t);
-    case "CAT-003": return prefix + i.value;
+    case "CAT-003": return prefix + t.l.empty;
     case "CAT-004": return prefix + money(v?.price ?? p.price, lang);
     case "CAT-005": return prefix + weight(v?.weight ?? p.weight);
     case "CAT-006": return t.l.empty;

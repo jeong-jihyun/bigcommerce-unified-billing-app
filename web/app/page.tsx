@@ -25,7 +25,6 @@ export default function Overview() {
     const parts: string[] = [];
     const v = byId.get(i.productId)?.variants.find((x) => x.id === i.variantId);
     if (v) parts.push(t.o.option(v.label));
-    if (i.conflictsWith) parts.push(t.o.sameSku(i.value, i.conflictsWith.map(name).join(", ")));
     return parts.join(" · ") || byId.get(i.productId)?.sku;
   };
   const first = useMemo(

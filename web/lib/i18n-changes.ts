@@ -5,7 +5,7 @@ export const changesKo = {
   now: "현재 값", next: "새 값", useSuggestion: (v: string) => `제안값 ${v} 넣기`,
   basis: {
     median: (n: number) => `같은 분류 상품 ${n}개의 가운데 무게입니다. 실제 무게와 다를 수 있으니 확인해 주세요.`,
-    sku: "지금 SKU 뒤에 쓰이지 않은 번호를 붙였습니다.",
+    sku: "상품 SKU 뒤에 쓰이지 않은 번호를 붙였습니다.",
     description: "상품 설명의 앞부분을 가져왔습니다.",
   },
   toCompare: "전후 비교하기", fillOne: "고칠 값을 하나 이상 넣어 주세요.", nothing: "이 상품은 고칠 것이 없어요.", notYet: "아직 스토어에 반영되지 않습니다. 다음 화면에서 비교하고 승인합니다.",
@@ -26,6 +26,14 @@ export const changesKo = {
   fail: { conflict: (v: string) => `그사이 값이 바뀌어 멈췄습니다. 지금 값: ${v}`, busy: "스토어가 잠시 요청을 받지 않았습니다. 바뀐 것은 없습니다. 다시 승인해 주세요.", gone: "상품이나 옵션이 스토어에서 사라졌습니다. 수정안을 빼 주세요.", rejected: "BigCommerce가 이 값을 받아들이지 않았습니다. 바뀐 것은 없습니다. 값을 고쳐 다시 승인해 주세요." },
   rebase: "지금 값과 다시 비교", rebased: "지금 값 기준으로 바꿨어요. 다시 확인하고 승인해 주세요",
   done: "최근 반영한 수정", doneEmpty: "아직 반영한 수정이 없어요.", applied: "반영됨", failed: "반영 안 됨",
+  h: {
+    intro: "반영한 수정을 확인하고, 필요하면 예전 값으로 되돌립니다.", scope: "이 브라우저에서 한 수정만 보입니다. 다른 기기와 함께 보는 기능은 다음 단계에서 열립니다.",
+    empty: "아직 반영한 수정이 없어요", emptyHelp: "수정 작업에서 승인한 내용이 여기에 쌓입니다.", search: "상품 이름으로 찾기", kind: "기록 종류", saved: "반영", undone: "되돌림",
+    undo: "되돌리기", undoing: "되돌리는 중", already: (t: string) => `${t}에 되돌렸습니다`, done: "예전 값으로 되돌렸어요",
+    confirm: "이 값으로 되돌릴까요?", confirmHelp: "최신 값을 다시 읽어 보고, 그 뒤에 다른 수정이 있었으면 덮어쓰지 않고 멈춥니다.", nowValue: "지금 값", backTo: "되돌릴 값", yes: "되돌리기",
+    addedImage: "추가한 이미지", removeImage: "추가한 이미지를 지웁니다",
+    fail: { conflict: (v: string) => `그 뒤에 값이 바뀌어 되돌리지 않았습니다. 지금 값: ${v}`, busy: "쇼핑몰이 잠시 요청을 받지 않았습니다. 바뀐 것은 없습니다. 다시 눌러 주세요.", gone: "상품, 옵션 또는 이미지가 쇼핑몰에서 사라져 되돌릴 수 없습니다.", rejected: "BigCommerce가 예전 값을 받아들이지 않았습니다. 바뀐 것은 없습니다." },
+  },
   option: (v: string) => `옵션 ${v}`, pending: "승인 대기 중인 수정안이 있어요", openChanges: "수정 작업 보기",
 };
 export type Changes = typeof changesKo;
@@ -35,7 +43,7 @@ export const changesEn: Changes = {
   now: "Current value", next: "New value", useSuggestion: (v) => `Use suggestion: ${v}`,
   basis: {
     median: (n) => `The middle weight of ${n} products in this category. Check it against the real weight.`,
-    sku: "Your current SKU with an unused number added.",
+    sku: "The product SKU with an unused number added.",
     description: "Taken from the start of the product description.",
   },
   toCompare: "Compare changes", fillOne: "Enter at least one new value.", nothing: "This product has nothing to fix.", notYet: "Nothing is saved to the store yet. You compare and approve on the next screen.",
@@ -56,5 +64,13 @@ export const changesEn: Changes = {
   fail: { conflict: (v) => `Skipped because the value changed in the meantime. It is now: ${v}`, busy: "The store was briefly unavailable. Nothing changed. Approve it again.", gone: "This product or option is no longer in the store. Remove this change.", rejected: "BigCommerce did not accept this value. Nothing changed. Edit the value and approve it again." },
   rebase: "Compare with the current value", rebased: "Now compared with the current value. Review and approve again",
   done: "Recently saved changes", doneEmpty: "No changes saved yet.", applied: "Saved", failed: "Not saved",
+  h: {
+    intro: "Review saved changes and go back to an old value when you need to.", scope: "Only changes made in this browser appear here. Sharing across devices opens in the next stage.",
+    empty: "No changes saved yet", emptyHelp: "What you approve in Changes collects here.", search: "Find by product name", kind: "Type", saved: "Saved", undone: "Undone",
+    undo: "Undo", undoing: "Undoing", already: (t) => `Undone ${t}`, done: "The old value is back",
+    confirm: "Go back to this value?", confirmHelp: "We read the latest value first. If it was changed again since, nothing is overwritten.", nowValue: "Value now", backTo: "Goes back to", yes: "Undo",
+    addedImage: "Added image", removeImage: "The added image is removed",
+    fail: { conflict: (v) => `Not undone, because the value changed again. It is now: ${v}`, busy: "The store was briefly unavailable. Nothing changed. Try again.", gone: "The product, option or image is no longer in the store, so this can't be undone.", rejected: "BigCommerce did not accept the old value. Nothing changed." },
+  },
   option: (v) => `Option ${v}`, pending: "A change is waiting for approval", openChanges: "Open Changes",
 };

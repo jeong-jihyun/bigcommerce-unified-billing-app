@@ -20,13 +20,11 @@ describe("runChecks", () => {
     expect(r.issues).toEqual([]);
     expect(r.exceptions.map((e) => e.reason)).toEqual(["hidden-price", "digital-weight"]);
   });
-  it("SKU 중복은 대소문자·앞뒤 빈칸을 무시하고 서로를 가리킨다", () => {
-    const r = runChecks([ok, { ...ok, id: 2, sku: " a-1 " }]);
-    expect(r.issues.map((i) => [i.productId, i.conflictsWith])).toEqual([[1, [2]], [2, [1]]]);
-  });
-  it("빈 SKU와 상품 SKU를 물려받은 옵션은 중복이 아니다", () => {
-    const v = { id: 9, label: "S", sku: "A-1", price: null, weight: null };
-    expect(rulesOf({ ...ok, variants: [v] }, { ...ok, id: 2, sku: "" }, { ...ok, id: 3, sku: "" })).toEqual([]);
+  it("SKU가 비면 찾고, 옵션이 있으면 옵션마다 본다", () => {
+    expect(runChecks([{ ...ok, sku: " " }]).issues).toMatchObject([{ rule: "CAT-003", severity: "medium" }]);
+    const v = (id: number, sku: string) => ({ id, label: String(id), sku, price: null, weight: null });
+    expect(runChecks([{ ...ok, sku: "", variants: [v(8, "A-1S"), v(9, "")] }]).issues).toMatchObject([{ rule: "CAT-003", variantId: 9 }]);
+    expect(rulesOf({ ...ok, sku: "", variants: [v(8, "A-1S")] })).toEqual([]);
   });
   it("옵션 하나만 0원이면 그 옵션을 가리킨다", () => {
     const variants = [
@@ -45,7 +43,7 @@ describe("예시 상품", () => {
   const { issues, exceptions } = runChecks(DEMO_PRODUCTS);
   it("화면에 나오는 숫자", () => {
     expect(groupByRule(issues).map((g) => [g.rule, g.productIds.length])).toEqual([
-      ["CAT-001", 5], ["CAT-003", 4], ["CAT-002", 3], ["CAT-005", 8], ["CAT-004", 3], ["CAT-006", 6],
+      ["CAT-001", 5], ["CAT-002", 3], ["CAT-005", 8], ["CAT-003", 3], ["CAT-004", 3], ["CAT-006", 6],
     ]);
     expect(exceptions).toHaveLength(4);
     expect(DEMO_PRODUCTS).toHaveLength(40);

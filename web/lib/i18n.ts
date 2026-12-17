@@ -28,7 +28,7 @@ type Dict = {
     first: string; reading: (a: number, b: number) => string; headline: (bad: number) => string; allGood: string;
     last: (t: string) => string; total: (n: number) => string; scan: string; scanning: string; done: (n: number) => string;
     counts: string; countHelp: Record<Severity | "ok", string>; unit: string; look: string; lookHelp: string; seeAll: (n: number) => string;
-    first5: string; order: string; products: (n: number) => string; more: (n: number) => string; option: (v: string) => string; sameSku: (sku: string, names: string) => string;
+    first5: string; order: string; products: (n: number) => string; more: (n: number) => string; option: (v: string) => string;
     skipped: string; skippedHelp: string; recent: string; recentRow: (n: number, bad: number) => string; completed: string; noRecent: string;
     seeProducts: (n: number) => string;
   };
@@ -36,7 +36,7 @@ type Dict = {
   c: Changes;
   notes: Record<RuleId, string>;
   soon: { badge: (n: number) => string; back: string };
-  pages: Record<"history" | "plan", Text & { items: string[] }>;
+  pages: Record<"plan", Text & { items: string[] }>;
   s: { intro: string; store: string; storeName: string; storeState: string; storeLive: (n: number) => string; lang: string; langHelp: string; history: string; plan: string; later: string; laterBody: string; reset: string; resetHelp: string; resetDo: string; resetDone: string };
 };
 
@@ -58,7 +58,7 @@ const ko: Dict = {
   rules: {
     "CAT-001": { title: "대표 이미지 없음", body: "등록된 이미지가 한 장도 없습니다." },
     "CAT-002": { title: "상품 설명 없음", body: "설명이 비어 있거나 빈칸만 들어 있습니다." },
-    "CAT-003": { title: "SKU 중복", body: "같은 SKU를 다른 상품이나 옵션이 함께 쓰고 있습니다." },
+    "CAT-003": { title: "SKU 없음", body: "상품 번호(SKU)가 비어 있어 재고와 주문을 구분하기 어렵습니다." },
     "CAT-004": { title: "가격이 0", body: "무료 상품이 아니라면 가격을 확인해 주세요." },
     "CAT-005": { title: "배송 무게 없음", body: "배송하는 상품인데 무게가 비어 있습니다." },
     "CAT-006": { title: "검색 설명 없음", body: "검색 결과에 쓰이는 메타 설명이 비어 있습니다." },
@@ -75,7 +75,7 @@ const ko: Dict = {
     counts: "상품 상태", countHelp: { high: "먼저 고쳐야 할 상품", medium: "확인이 필요한 상품", low: "여유 있을 때 볼 상품", ok: "고칠 것이 없는 상품" }, unit: "개",
     look: "먼저 볼 상품", lookHelp: "급한 상품부터 보여 드립니다. 누르면 자세한 정보가 나옵니다.", seeAll: (n) => `확인할 상품 ${n}개 모두 보기`,
     first5: "문제 종류별로 보기", order: "심각한 순서, 그다음 상품이 많은 순서입니다.",
-    products: (n) => `${n}개`, more: (n) => `외 ${n}개`, option: (v) => `옵션 ${v}`, sameSku: (sku, names) => `${sku} · ${names}와 같음`,
+    products: (n) => `${n}개`, more: (n) => `외 ${n}개`, option: (v) => `옵션 ${v}`,
     skipped: "예외로 넘긴 상품", skippedHelp: "값이 비어 있지만 정상으로 본 상품입니다.",
     recent: "최근 점검", recentRow: (n, b) => `상품 ${n}개 중 ${b}개 확인 필요`, completed: "완료", noRecent: "아직 점검 기록이 없어요.",
     seeProducts: (n) => `상품 ${n}개 보기`,
@@ -85,12 +85,11 @@ const ko: Dict = {
   notes: notesKo,
   soon: { badge: (n) => `${n}단계에서 열립니다`, back: "개요로 돌아가기" },
   pages: {
-    history: { title: "변경 이력", body: "누가 언제 무엇을 바꿨는지 남기는 화면입니다.", items: ["작업자와 변경 전후 값", "값이 그대로일 때만 되돌리기", "그사이 값이 바뀌었으면 덮어쓰지 않고 알림"] },
     plan: { title: "구독 및 요금제", body: "BigCommerce 통합청구로 구독을 관리하는 화면입니다.", items: ["요금제 선택과 결제 화면 이동", "구독 중·취소 예정·만료 상태", "요금제별 사용 범위"] },
   },
   s: {
     intro: "스토어 연결과 화면 언어를 관리합니다.", store: "연결된 스토어", storeName: "예시 스토어", storeState: "BigCommerce에 앱을 설치해 열면 그 쇼핑몰의 상품이 나옵니다.", storeLive: (n: number) => `상품 ${n}개를 읽어 왔습니다.`,
-    lang: "화면 언어", langHelp: "이 브라우저에 저장됩니다.", history: "변경 이력", plan: "구독 및 요금제", later: "점검 규칙과 권한", laterBody: "규칙을 켜고 끄는 설정과 직원 권한은 5단계에서 열립니다.",
+    lang: "화면 언어", langHelp: "이 브라우저에 저장됩니다.", history: "변경 이력", plan: "구독 및 요금제", later: "점검 규칙과 권한", laterBody: "규칙을 켜고 끄는 설정과 직원 권한은 6단계에서 열립니다.",
     reset: "예시 화면 처음으로", resetHelp: "이 브라우저의 점검 기록과 수정한 내용을 지우고 처음 상태로 되돌립니다.", resetDo: "처음으로", resetDone: "처음 상태로 되돌렸어요",
   },
 };
@@ -113,7 +112,7 @@ const en: Dict = {
   rules: {
     "CAT-001": { title: "No product image", body: "The product has no images at all." },
     "CAT-002": { title: "No description", body: "The description is empty or contains only spaces." },
-    "CAT-003": { title: "Duplicate SKU", body: "Another product or option uses the same SKU." },
+    "CAT-003": { title: "No SKU", body: "Without a product code, stock and orders are hard to tell apart." },
     "CAT-004": { title: "Price is 0", body: "Check the price unless the product is meant to be free." },
     "CAT-005": { title: "No shipping weight", body: "The product ships but has no weight." },
     "CAT-006": { title: "No meta description", body: "The description used in search results is empty." },
@@ -130,7 +129,7 @@ const en: Dict = {
     counts: "Product status", countHelp: { high: "Fix these first", medium: "Worth checking", low: "When you have time", ok: "Nothing to fix" }, unit: "",
     look: "Products to look at first", lookHelp: "Most urgent first. Select one for details.", seeAll: (n) => `See all ${n} products`,
     first5: "By type of issue", order: "Sorted by severity, then by number of products.",
-    products: (n) => `${n}`, more: (n) => `and ${n} more`, option: (v) => `Option ${v}`, sameSku: (sku, names) => `${sku}, same as ${names}`,
+    products: (n) => `${n}`, more: (n) => `and ${n} more`, option: (v) => `Option ${v}`,
     skipped: "Allowed exceptions", skippedHelp: "These have an empty value that is fine for the product.",
     recent: "Recent checks", recentRow: (n, b) => `${b} of ${n} products need a look`, completed: "Finished", noRecent: "No checks yet.",
     seeProducts: (n) => `Show ${n} products`,
@@ -140,12 +139,11 @@ const en: Dict = {
   notes: notesEn,
   soon: { badge: (n) => `Opens in stage ${n}`, back: "Back to overview" },
   pages: {
-    history: { title: "History", body: "See who changed what, and when.", items: ["Who made the change, with old and new values", "Undo only while the value is unchanged", "A warning instead of an overwrite if it changed"] },
     plan: { title: "Plan & billing", body: "Manage your subscription through BigCommerce Unified Billing.", items: ["Choose a plan and go to checkout", "Active, cancelling and expired states", "What each plan includes"] },
   },
   s: {
     intro: "Manage your store connection and language.", store: "Connected store", storeName: "Sample store", storeState: "Install the app in BigCommerce and open it there to see your own products.", storeLive: (n: number) => `${n} products read from this store.`,
-    lang: "Language", langHelp: "Saved in this browser.", history: "History", plan: "Plan & billing", later: "Check rules and permissions", laterBody: "Turning rules on or off and staff permissions open in stage 5.",
+    lang: "Language", langHelp: "Saved in this browser.", history: "History", plan: "Plan & billing", later: "Check rules and permissions", laterBody: "Turning rules on or off and staff permissions open in stage 6.",
     reset: "Restart the sample", resetHelp: "Clears checks and changes made in this browser and goes back to the start.", resetDo: "Restart", resetDone: "Back to the starting point",
   },
 };

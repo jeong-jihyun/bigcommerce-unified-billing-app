@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyDraft, applyEdit, type Draft, fromHtml, parseInput, readValue, suggest, type Target, targetOf, toHtml } from "./changes";
+import { type Applied, applyDraft, applyEdit, type Draft, fromHtml, parseInput, readValue, revert, suggest, type Target, targetOf, toHtml } from "./changes";
 import { DEMO_PRODUCTS as P } from "./demo-catalog";
 import { runChecks } from "./rules";
 
@@ -17,7 +17,8 @@ describe("입력 검사", () => {
   it("SKU: 다른 상품·옵션이 쓰면 막고, 그대로면 알린다", () => {
     const t: Target = { productId: 111, field: "sku" };
     expect(parseInput(P, t, "bag-1001-nv")).toEqual({ ok: false, error: "skuTaken" });
-    expect(parseInput(P, t, "KIT-1007")).toEqual({ ok: false, error: "same" });
+    expect(parseInput(P, t, "KIT-1007")).toEqual({ ok: false, error: "skuTaken" });
+    expect(parseInput(P, { productId: 107, field: "sku" }, "KIT-1007")).toEqual({ ok: false, error: "same" });
     expect(parseInput(P, t, " KIT-1011 ")).toEqual({ ok: true, value: "KIT-1011" });
   });
   it("이미지는 https 주소만", () => {
@@ -36,9 +37,10 @@ describe("제안값", () => {
   it("무게는 같은 분류의 중앙값", () => expect(suggest(P, w(105))).toEqual({ value: "0.5", basis: "median", count: 5 }));
   it("근거 상품이 3개 미만이면 제안하지 않는다", () => expect(suggest(P.filter((p) => p.id <= 105 && p.id >= 103), w(105))).toBeNull());
   it("SKU는 쓰이지 않은 번호를 붙이고, 대기 중인 수정안과도 겹치지 않는다", () => {
-    const t: Target = { productId: 111, field: "sku" };
-    expect(suggest(P, t)?.value).toBe("KIT-1007-2");
-    expect(suggest(P, t, ["kit-1007-2"])?.value).toBe("KIT-1007-3");
+    const t: Target = { productId: 125, variantId: 1252, field: "sku" };
+    expect(suggest(P, t)?.value).toBe("STA-1025-1");
+    expect(suggest(P, t, ["sta-1025-1"])?.value).toBe("STA-1025-2");
+    expect(suggest(P, { productId: 111, field: "sku" })).toBeNull();
   });
   it("가격은 제안하지 않는다", () => expect(suggest(P, { productId: 110, field: "price" })).toBeNull());
 });
@@ -70,5 +72,25 @@ describe("반영", () => {
       now = r.products;
     }
     expect(runChecks(now).issues).toEqual([]);
+  });
+});
+
+describe("되돌리기", () => {
+  const entry = (t: Target, before: Applied["before"], after: Applied["after"]): Applied => ({ ...t, id: "x", rule: "CAT-005", before, after, at: 0 });
+  it("빈 값, 0, 물려받는 값으로도 돌아간다", () => {
+    for (const [t, before, after] of [
+      [w(105), 0, 0.5], [{ productId: 111, field: "sku" }, "", "N-1"], [{ productId: 117, variantId: 1171, field: "price" }, null, 9],
+    ] as [Target, Applied["before"], Applied["after"]][]) {
+      const r = revert(applyEdit(P, { ...t, value: after }), entry(t, before, after));
+      expect("products" in r && readValue(r.products, t)).toBe(before);
+    }
+  });
+  it("그 뒤에 값이 바뀌었으면 멈춘다", () =>
+    expect(revert(applyEdit(P, { ...w(105), value: 3 }), entry(w(105), 0, 0.5))).toEqual({ failure: { kind: "conflict", current: 3 } }));
+  it("이미지는 한 장 빼고, 상품이 없으면 알린다", () => {
+    const t: Target = { productId: 103, field: "images" };
+    const r = revert(applyEdit(P, { ...t, value: 2 }), entry(t, 0, "https://a.example.com/1.png"));
+    expect("products" in r && readValue(r.products, t)).toBe(1);
+    expect(revert([], entry(t, 0, "u"))).toEqual({ failure: { kind: "gone" } });
   });
 });

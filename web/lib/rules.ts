@@ -3,7 +3,7 @@ import type { Issue, Product, RuleException, RuleId, ScanResult, Severity } from
 export const RULES: { id: RuleId; severity: Severity; field: string }[] = [
   { id: "CAT-001", severity: "high", field: "images" },
   { id: "CAT-002", severity: "high", field: "description" },
-  { id: "CAT-003", severity: "high", field: "sku" },
+  { id: "CAT-003", severity: "medium", field: "sku" },
   { id: "CAT-004", severity: "medium", field: "price" },
   { id: "CAT-005", severity: "medium", field: "weight" },
   { id: "CAT-006", severity: "low", field: "meta_description" },
@@ -16,24 +16,6 @@ const severityOf = (id: RuleId) => RULES.find((r) => r.id === id)!.severity;
 export function isBlankHtml(html: string): boolean {
   if (/<(img|video|iframe)\b/i.test(html)) return false;
   return html.replace(/<[^>]*>/g, "").replace(/&nbsp;|\s/g, "") === "";
-}
-
-/** 정규화한 SKU → 쓰는 곳. 빈 SKU는 중복으로 보지 않는다. */
-function skuOwners(products: Product[]) {
-  const owners = new Map<string, { productId: number; variantId?: number; sku: string }[]>();
-  const add = (sku: string, productId: number, variantId?: number) => {
-    const key = sku.trim().toLowerCase();
-    if (!key) return;
-    owners.set(key, [...(owners.get(key) ?? []), { productId, variantId, sku: sku.trim() }]);
-  };
-  for (const p of products) {
-    add(p.sku, p.id);
-    for (const v of p.variants) {
-      // 옵션이 상품 SKU를 그대로 물려받은 경우는 중복이 아니다.
-      if (v.sku.trim().toLowerCase() !== p.sku.trim().toLowerCase()) add(v.sku, p.id, v.id);
-    }
-  }
-  return owners;
 }
 
 export function runChecks(products: Product[]): ScanResult {
@@ -49,10 +31,14 @@ export function runChecks(products: Product[]): ScanResult {
       ...extra,
     });
 
-  const byId = new Map(products.map((p) => [p.id, p]));
   for (const p of products) {
     if (p.imageCount === 0) push("CAT-001", p, "0");
     if (isBlankHtml(p.description)) push("CAT-002", p, p.description);
+
+    // BigCommerce가 중복 SKU는 저장을 막으므로 비어 있는지만 본다. 옵션이 있으면 실제로 팔리는 옵션마다 본다.
+    if (p.variants.length) {
+      for (const v of p.variants) if (!v.sku.trim()) push("CAT-003", p, v.sku, { variantId: v.id });
+    } else if (!p.sku.trim()) push("CAT-003", p, p.sku);
 
     const zeroPrice = p.variants.length
       ? p.variants.filter((v) => (v.price ?? p.price) <= 0)
@@ -74,15 +60,6 @@ export function runChecks(products: Product[]): ScanResult {
     if (p.metaDescription.trim() === "") push("CAT-006", p, p.metaDescription);
   }
 
-  for (const owners of skuOwners(products).values()) {
-    if (owners.length < 2) continue;
-    for (const o of owners) {
-      push("CAT-003", byId.get(o.productId)!, o.sku, {
-        variantId: o.variantId,
-        conflictsWith: [...new Set(owners.filter((x) => x !== o).map((x) => x.productId))],
-      });
-    }
-  }
   issues.sort((a, b) => RANK[a.severity] - RANK[b.severity]); // 상품 하나의 문제도 심각한 것부터
   return { issues, exceptions };
 }
