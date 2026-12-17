@@ -1,0 +1,4 @@
+-- 적용됨(2026-12-17): 공유 Supabase(noshow-zero)의 마이그레이션 cat_store_tokens
+-- cat_stores: 스토어 연결 토큰(암호문만). cat_gate: 서버만 아는 비밀값의 해시(첫 호출 때 정해짐)
+-- 표는 외부에서 직접 읽을 수 없고 함수 cat_store(p_gate, p_op, p_key, p_token) 로만 다룬다.
+-- BC_CLIENT_SECRET 을 바꾸면: delete from public.cat_gate; delete from public.cat_stores; 후 앱을 다시 설치한다.

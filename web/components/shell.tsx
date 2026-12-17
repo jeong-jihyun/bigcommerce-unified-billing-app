@@ -48,7 +48,7 @@ export function LangSwitch() {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { t, toast, drafts } = useApp();
+  const { t, toast, drafts, store, problem, retry, scan } = useApp();
   const badge = (key: string) => key === "changes" && drafts.length > 0 && <span className="badge" title={t.c.waiting(drafts.length)}>{drafts.length}</span>;
   const path = usePathname().replace(/^\/products\/.*/, "/products");
   return (
@@ -71,8 +71,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <LangSwitch />
       </header>
       <main>
-        <p className="demo">{t.demo}</p>
-        {children}
+        <p className="intro">{t.intro}</p>
+        <p className={store ? "demo on" : "demo"}>{store ? t.live(store.name) : problem ? "" : t.demo}</p>
+        {problem && (
+          <section className="card problem" role="alert">
+            <h2>{t.problem[problem].title}</h2>
+            <p>{t.problem[problem].body}</p>
+            {problem === "failed" && <button type="button" className="btn ghost" onClick={retry}>{t.retry}</button>}
+          </section>
+        )}
+        {(!problem || scan.result) && children}
       </main>
       <nav className="tabs" aria-label={t.menu}>
         {TABS.map(({ key, on }) => {

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { StatusTag, Waiting } from "@/components/list-kit";
 import { type Draft, type InputError, parseInput, rawOf, readValue, suggest, targetId, targetOf } from "@/lib/changes";
-import { fieldValue } from "@/lib/present";
+import { fieldValue, unitOf } from "@/lib/present";
 import { RULES } from "@/lib/rules";
 
 export default function FixPage() {
@@ -83,7 +83,7 @@ export default function FixPage() {
                   <p>{v && `${t.c.option(v.label)} · `}{t.c.now}: <strong>{fieldValue(target.field, readValue(products, target)!, t, lang)}</strong></p>
                 </div>
                 <div className="fix-input">
-                  <label htmlFor={key}>{t.c.label[target.field]}</label>
+                  <label htmlFor={key}>{t.c.label[target.field]}{unitOf(target.field)}</label>
                   {long ? <textarea rows={target.field === "description" ? 4 : 3} {...common} />
                     : <input type="text" inputMode={target.field === "price" || target.field === "weight" ? "decimal" : target.field === "images" ? "url" : "text"} {...common} />}
                   <p id={`${key}-e`} className="err" role="alert">{errors[key] && t.c.error[errors[key]]}</p>

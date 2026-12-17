@@ -5,10 +5,18 @@ import { isBlankHtml } from "./rules";
 import type { Issue, Product } from "./types";
 
 type T = (typeof DICT)[Lang];
-// 예시 스토어는 달러와 kg을 쓴다. 실제 연결 후에는 스토어 설정 값을 쓴다.
+// 예시는 달러와 kg. 쇼핑몰이 연결되면 그 쇼핑몰의 설정으로 바뀐다.
+const units = { currency: "USD", weight: "kg" };
+const WEIGHT: Record<string, string> = { lbs: "lb", ounces: "oz", kgs: "kg", grams: "g", tonnes: "t" };
+export function setUnits(currency: string, weightUnit: string) {
+  units.currency = /^[A-Z]{3}$/.test(currency) ? currency : "USD";
+  units.weight = WEIGHT[weightUnit.toLowerCase()] ?? (weightUnit || "kg");
+}
+export const unitOf = (f: Field) => (f === "price" ? ` (${units.currency})` : f === "weight" ? ` (${units.weight})` : "");
 export const money = (n: number, lang: Lang) =>
-  new Intl.NumberFormat(lang === "ko" ? "ko-KR" : "en-US", { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol" }).format(n);
-export const weight = (n: number) => `${n} kg`;
+  // 엔처럼 소수가 없는 통화라도 실제 값에 소수가 있으면 숨기지 않는다.
+  new Intl.NumberFormat(lang === "ko" ? "ko-KR" : "en-US", { style: "currency", currency: units.currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: 4 }).format(n);
+export const weight = (n: number) => `${n} ${units.weight}`;
 
 export function textValue(html: string, t: T) {
   if (!isBlankHtml(html)) return fromHtml(html);

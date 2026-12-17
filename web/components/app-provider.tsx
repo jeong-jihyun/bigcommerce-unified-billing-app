@@ -4,31 +4,35 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { type Applied, applyDraft, applyEdit, type Draft, type Edit, type Failure } from "@/lib/changes";
 import { DEMO_PRODUCTS } from "@/lib/demo-catalog";
 import { DICT, LANG_COOKIE, type Lang } from "@/lib/i18n";
+import { fetchProducts, fetchStore, LiveError, type Problem, readEntry, sendDraft } from "@/lib/live";
+import { setUnits } from "@/lib/present";
 import { runChecks, worstByProduct } from "@/lib/rules";
+import type { StoreInfo } from "@/lib/store-info";
+import type { Product } from "@/lib/types";
 
 export type CheckJob = { at: number; total: number; flagged: number };
 export type Outcome = { saved: number; failed: number };
 export type DemoCase = "ok" | "conflict" | "busy";
-/** 이 브라우저에 저장하는 전부. 5단계에서 서버 DB로 옮긴다. */
+/** 이 브라우저에 저장하는 전부. 서버 DB로 옮길 예정. edits 는 예시 상품에만 쓴다. */
 type Db = { jobs: CheckJob[]; edits: Edit[]; drafts: Draft[]; log: Applied[] };
 
-const STORE_KEY = "cc_demo_v2";
+const DEMO_KEY = "cc_demo_v2";
 const PAGE = 10;
 const EMPTY: Db = { jobs: [], edits: [], drafts: [], log: [] };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const list = <X,>(v: unknown): X[] => (Array.isArray(v) ? v : []);
 
-function load(): Db {
+function load(key: string): Db {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? "{}") ?? {};
+    const raw = JSON.parse(localStorage.getItem(key) ?? "{}") ?? {};
     return { jobs: list(raw.jobs), edits: list(raw.edits), drafts: list(raw.drafts), log: list(raw.log) };
   } catch {
     return EMPTY; // 저장소가 막힌 브라우저(iframe 등)에서도 화면은 열려야 한다.
   }
 }
-function save(db: Db) {
+function save(key: string, db: Db) {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(db));
+    localStorage.setItem(key, JSON.stringify(db));
   } catch {}
 }
 const build = (edits: Edit[]) => edits.reduce(applyEdit, DEMO_PRODUCTS);
@@ -43,17 +47,22 @@ function useAppState(initialLang: Lang) {
   const [lang, setLangState] = useState<Lang>(initialLang);
   const [db, setDb] = useState<Db>(EMPTY);
   const dbRef = useRef<Db>(EMPTY);
-  const [scan, setScan] = useState({ state: "idle" as "idle" | "running" | "done", read: 0, seen: false });
+  const keyRef = useRef(DEMO_KEY);
+  const [store, setStore] = useState<StoreInfo | null>(null);
+  const [live, setLive] = useState<Product[] | null>(null);
+  const isLive = useRef(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [scan, setScan] = useState({ state: "idle" as "idle" | "running" | "done", read: 0, total: DEMO_PRODUCTS.length, seen: false });
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const running = useRef(false);
   const t = DICT[lang];
 
   const commit = useCallback((fn: (d: Db) => Db) => {
     dbRef.current = fn(dbRef.current);
-    save(dbRef.current);
+    save(keyRef.current, dbRef.current);
     setDb(dbRef.current);
   }, []);
-  const products = useMemo(() => build(db.edits), [db.edits]);
+  const products = useMemo(() => live ?? build(db.edits), [live, db.edits]);
   const result = useMemo(() => (scan.seen ? runChecks(products) : null), [scan.seen, products]);
 
   const notify = useCallback((text: string) => setToast({ id: Date.now(), text }), []);
@@ -63,32 +72,71 @@ function useAppState(initialLang: Lang) {
     return () => clearTimeout(id);
   }, [toast]);
 
-  const check = useCallback(async () => {
-    if (running.current) return null;
-    running.current = true;
+  const addJob = useCallback((list: Product[]) => {
+    const flagged = worstByProduct(runChecks(list).issues).size;
+    commit((d) => ({ ...d, jobs: [{ at: Date.now(), total: list.length, flagged }, ...d.jobs].slice(0, 5) }));
+    return flagged;
+  }, [commit]);
+
+  const checkDemo = useCallback(async () => {
     const total = DEMO_PRODUCTS.length;
-    setScan((s) => ({ ...s, state: "running", read: 0 }));
-    // 실제 연결(6단계) 때 상품을 한 쪽씩 읽는 흐름과 같은 모양.
+    setScan((s) => ({ ...s, state: "running", read: 0, total }));
     for (let read = 0; read < total; read += PAGE) {
       await wait(260);
       setScan((s) => ({ ...s, read: Math.min(read + PAGE, total) }));
     }
     await wait(200);
-    const flagged = worstByProduct(runChecks(build(dbRef.current.edits)).issues).size;
-    commit((d) => ({ ...d, jobs: [{ at: Date.now(), total, flagged }, ...d.jobs].slice(0, 5) }));
-    setScan({ state: "done", read: total, seen: true });
-    running.current = false;
+    const flagged = addJob(build(dbRef.current.edits));
+    setScan({ state: "done", read: total, total, seen: true });
     return flagged;
-  }, [commit]);
+  }, [addJob]);
+
+  /** 쇼핑몰의 상품을 처음부터 다시 읽는다. record 가 거짓이면 점검 기록은 남기지 않는다. */
+  const checkLive = useCallback(async (record: boolean) => {
+    setProblem(null);
+    setScan((s) => ({ ...s, state: "running", read: 0 }));
+    try {
+      const info = await fetchStore();
+      setUnits(info.currency, info.weightUnit);
+      setStore(info);
+      if (keyRef.current === DEMO_KEY) {
+        keyRef.current = `cc_store_${info.hash}`;
+        commit(() => load(keyRef.current));
+      }
+      const list = await fetchProducts((read, total) => setScan((s) => ({ ...s, read, total })));
+      setLive(list);
+      const flagged = record || dbRef.current.jobs.length === 0 ? addJob(list) : 0;
+      setScan({ state: "done", read: list.length, total: list.length, seen: true });
+      return flagged;
+    } catch (e) {
+      setProblem(e instanceof LiveError ? e.problem : "failed");
+      setScan((s) => ({ ...s, state: s.seen ? "done" : "idle" }));
+      return null;
+    }
+  }, [addJob, commit]);
+
+  const check = useCallback(async (record = true) => {
+    if (running.current) return null;
+    running.current = true;
+    try {
+      return await (isLive.current ? checkLive(record) : checkDemo());
+    } finally {
+      running.current = false;
+    }
+  }, [checkDemo, checkLive]);
 
   const booted = useRef(false);
   useEffect(() => {
     if (booted.current) return;
     booted.current = true;
     queueMicrotask(() => {
-      commit(load);
+      const entry = readEntry();
+      isLive.current = entry.live;
+      if (entry.problem) return setProblem(entry.problem);
+      if (entry.live) return void check(false);
+      commit(() => load(DEMO_KEY));
       if (dbRef.current.jobs.length === 0) void check();
-      else setScan({ state: "done", read: DEMO_PRODUCTS.length, seen: true });
+      else setScan({ state: "done", read: DEMO_PRODUCTS.length, total: DEMO_PRODUCTS.length, seen: true });
     });
   }, [check, commit]);
 
@@ -100,9 +148,9 @@ function useAppState(initialLang: Lang) {
   }, []);
 
   const reset = useCallback(() => {
-    if (running.current) return;
+    if (running.current || isLive.current) return;
     commit(() => EMPTY);
-    setScan({ state: "idle", read: 0, seen: false });
+    setScan({ state: "idle", read: 0, total: DEMO_PRODUCTS.length, seen: false });
     notify(t.s.resetDone);
     void check();
   }, [check, commit, notify, t]);
@@ -125,20 +173,35 @@ function useAppState(initialLang: Lang) {
     const out: Outcome = { saved: 0, failed: 0 };
     try {
       for (const [n, id] of ids.entries()) {
-        await wait(350);
         const d = dbRef.current.drafts.find((x) => x.id === id);
         if (!d) continue;
-        if (n === 0 && demo === "conflict") commit((x) => ({ ...x, edits: [...x.edits, coworkerEdit(d)] }));
-        const r = n === 0 && demo === "busy" ? { failure: { kind: "busy" } as Failure } : applyDraft(build(dbRef.current.edits), d);
-        if ("failure" in r) {
+        let failure: Failure | undefined;
+        if (isLive.current) {
+          try {
+            const r = await sendDraft(d);
+            failure = r.failure;
+            const fresh = r.product;
+            if (fresh) setLive((now) => now && now.map((p) => (p.id === fresh.id ? fresh : p)));
+          } catch (e) {
+            failure = { kind: "busy" };
+            if (e instanceof LiveError && e.problem === "expired") setProblem("expired");
+          }
+        } else {
+          await wait(350);
+          if (n === 0 && demo === "conflict") commit((x) => ({ ...x, edits: [...x.edits, coworkerEdit(d)] }));
+          const r = n === 0 && demo === "busy" ? { failure: { kind: "busy" } as Failure } : applyDraft(build(dbRef.current.edits), d);
+          if ("failure" in r) failure = r.failure;
+        }
+        if (failure) {
+          const why = failure;
           out.failed++;
-          commit((x) => ({ ...x, drafts: x.drafts.map((y) => (y.id === id ? { ...y, failure: r.failure } : y)) }));
+          commit((x) => ({ ...x, drafts: x.drafts.map((y) => (y.id === id ? { ...y, failure: why } : y)) }));
         } else {
           out.saved++;
           const { productId, variantId, field, rule, before, after } = d;
           commit((x) => ({
             ...x,
-            edits: [...x.edits, { productId, variantId, field, value: after }],
+            edits: isLive.current ? x.edits : [...x.edits, { productId, variantId, field, value: after }],
             drafts: x.drafts.filter((y) => y.id !== id),
             log: [{ id: `${id}@${Date.now()}`, productId, variantId, field, rule, before, after, at: Date.now() }, ...x.log],
           }));
@@ -151,10 +214,10 @@ function useAppState(initialLang: Lang) {
     return out;
   }, [commit]);
 
-  const scanView = useMemo(() => ({ state: scan.state, read: scan.read, result }), [scan.state, scan.read, result]);
+  const scanView = useMemo(() => ({ state: scan.state, read: scan.read, total: scan.total, result }), [scan.state, scan.read, scan.total, result]);
   return useMemo(
-    () => ({ lang, setLang, t, products, scan: scanView, jobs: db.jobs, drafts: db.drafts, log: db.log, checkNow, reset, putDrafts, approve, toast, notify }),
-    [lang, setLang, t, products, scanView, db, checkNow, reset, putDrafts, approve, toast, notify],
+    () => ({ lang, setLang, t, products, store, problem, retry: () => void check(false), scan: scanView, jobs: db.jobs, drafts: db.drafts, log: db.log, checkNow, reset, putDrafts, approve, toast, notify }),
+    [lang, setLang, t, products, store, problem, check, scanView, db, checkNow, reset, putDrafts, approve, toast, notify],
   );
 }
 

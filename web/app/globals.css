@@ -19,7 +19,11 @@ button:disabled { cursor: default; }
 .side { display: none; }
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
 main { max-width: 1160px; margin: 0 auto; padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); }
-.demo { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+.intro { font-weight: 600; }
+.demo { font-size: 14px; color: var(--muted); margin-bottom: 14px; }
+.demo.on { color: var(--success); font-weight: 600; font-size: 15px; }
+.problem { margin-bottom: 16px; }
+.problem p { margin: 4px 0 12px; color: var(--muted); }
 
 .lang { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--canvas); border: 1px solid var(--border); flex: none; }
 .lang button { border: 0; background: none; border-radius: 9px; min-height: 38px; padding: 0 10px; font-size: 14px; color: var(--muted); white-space: nowrap; }

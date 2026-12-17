@@ -5,7 +5,7 @@ export type Field = "images" | "description" | "sku" | "price" | "weight" | "met
 export type Value = string | number | null;
 export type Target = { productId: number; variantId?: number; field: Field };
 export type Edit = Target & { value: Value };
-export type Failure = { kind: "conflict"; current: Value } | { kind: "busy" } | { kind: "invalid"; error: InputError } | { kind: "gone" };
+export type Failure = { kind: "conflict"; current: Value } | { kind: "busy" } | { kind: "invalid"; error: InputError } | { kind: "gone" } | { kind: "rejected" };
 /** 승인 전 수정안. before 는 수정안을 만들 때 본 값이다. */
 export type Draft = Target & { id: string; rule: RuleId; before: Value; after: string | number; failure?: Failure };
 export type Applied = Target & { id: string; rule: RuleId; before: Value; after: string | number; at: number };

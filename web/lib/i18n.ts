@@ -17,6 +17,10 @@ type Dict = {
   menu: string;
   language: string;
   demo: string;
+  intro: string;
+  live: (name: string) => string;
+  problem: Record<"expired" | "install" | "failed", Text>;
+  retry: string;
   severity: Record<Severity | "ok", string>;
   rules: Record<RuleId, Text>;
   exceptions: Record<ExceptionReason, string>;
@@ -33,7 +37,7 @@ type Dict = {
   notes: Record<RuleId, string>;
   soon: { badge: (n: number) => string; back: string };
   pages: Record<"history" | "plan", Text & { items: string[] }>;
-  s: { intro: string; store: string; storeName: string; storeState: string; lang: string; langHelp: string; history: string; plan: string; later: string; laterBody: string; reset: string; resetHelp: string; resetDo: string; resetDone: string };
+  s: { intro: string; store: string; storeName: string; storeState: string; storeLive: (n: number) => string; lang: string; langHelp: string; history: string; plan: string; later: string; laterBody: string; reset: string; resetHelp: string; resetDo: string; resetDone: string };
 };
 
 const ko: Dict = {
@@ -41,7 +45,15 @@ const ko: Dict = {
   navShort: { overview: "개요", issues: "점검", products: "상품", changes: "작업", settings: "설정" },
   menu: "주 메뉴",
   language: "화면 언어",
-  demo: "예시 상품으로 보여 드리는 화면입니다. 실제 스토어와 연결되어 있지 않습니다.",
+  demo: "예시 상품으로 보여 드리는 화면입니다. 실제 쇼핑몰과 연결되어 있지 않습니다.",
+  intro: "쇼핑몰에 올린 상품에서 빠지거나 잘못된 정보를 찾아, 승인한 것만 고쳐 드립니다.",
+  live: (n) => `연결된 쇼핑몰: ${n}`,
+  problem: {
+    expired: { title: "쇼핑몰 연결이 끝났어요", body: "BigCommerce 관리 화면의 앱 메뉴에서 Catalog Check를 다시 열어 주세요." },
+    install: { title: "앱을 설치하지 못했어요", body: "BigCommerce 관리 화면에서 앱 설치를 다시 시도해 주세요. 바뀐 상품은 없습니다." },
+    failed: { title: "쇼핑몰에서 상품을 읽지 못했어요", body: "잠시 뒤 다시 시도해 주세요. 바뀐 상품은 없습니다." },
+  },
+  retry: "다시 시도",
   severity: { high: "높음", medium: "보통", low: "낮음", ok: "문제 없음" },
   rules: {
     "CAT-001": { title: "대표 이미지 없음", body: "등록된 이미지가 한 장도 없습니다." },
@@ -77,7 +89,7 @@ const ko: Dict = {
     plan: { title: "구독 및 요금제", body: "BigCommerce 통합청구로 구독을 관리하는 화면입니다.", items: ["요금제 선택과 결제 화면 이동", "구독 중·취소 예정·만료 상태", "요금제별 사용 범위"] },
   },
   s: {
-    intro: "스토어 연결과 화면 언어를 관리합니다.", store: "연결된 스토어", storeName: "예시 스토어", storeState: "실제 스토어 연결은 6단계에서 열립니다.",
+    intro: "스토어 연결과 화면 언어를 관리합니다.", store: "연결된 스토어", storeName: "예시 스토어", storeState: "BigCommerce에 앱을 설치해 열면 그 쇼핑몰의 상품이 나옵니다.", storeLive: (n: number) => `상품 ${n}개를 읽어 왔습니다.`,
     lang: "화면 언어", langHelp: "이 브라우저에 저장됩니다.", history: "변경 이력", plan: "구독 및 요금제", later: "점검 규칙과 권한", laterBody: "규칙을 켜고 끄는 설정과 직원 권한은 5단계에서 열립니다.",
     reset: "예시 화면 처음으로", resetHelp: "이 브라우저의 점검 기록과 수정한 내용을 지우고 처음 상태로 되돌립니다.", resetDo: "처음으로", resetDone: "처음 상태로 되돌렸어요",
   },
@@ -89,6 +101,14 @@ const en: Dict = {
   menu: "Main menu",
   language: "Language",
   demo: "You are viewing sample products. No live store is connected.",
+  intro: "Finds missing or wrong details in the products you already sell, and fixes only what you approve.",
+  live: (n) => `Connected store: ${n}`,
+  problem: {
+    expired: { title: "Your store session has ended", body: "Open Catalog Check again from the Apps menu in your BigCommerce control panel." },
+    install: { title: "The app could not be installed", body: "Try installing it again from your BigCommerce control panel. No products were changed." },
+    failed: { title: "We could not read your products", body: "Try again in a moment. No products were changed." },
+  },
+  retry: "Try again",
   severity: { high: "High", medium: "Medium", low: "Low", ok: "No issues" },
   rules: {
     "CAT-001": { title: "No product image", body: "The product has no images at all." },
@@ -124,7 +144,7 @@ const en: Dict = {
     plan: { title: "Plan & billing", body: "Manage your subscription through BigCommerce Unified Billing.", items: ["Choose a plan and go to checkout", "Active, cancelling and expired states", "What each plan includes"] },
   },
   s: {
-    intro: "Manage your store connection and language.", store: "Connected store", storeName: "Sample store", storeState: "Live store connection opens in stage 6.",
+    intro: "Manage your store connection and language.", store: "Connected store", storeName: "Sample store", storeState: "Install the app in BigCommerce and open it there to see your own products.", storeLive: (n: number) => `${n} products read from this store.`,
     lang: "Language", langHelp: "Saved in this browser.", history: "History", plan: "Plan & billing", later: "Check rules and permissions", laterBody: "Turning rules on or off and staff permissions open in stage 5.",
     reset: "Restart the sample", resetHelp: "Clears checks and changes made in this browser and goes back to the start.", resetDo: "Restart", resetDone: "Back to the starting point",
   },

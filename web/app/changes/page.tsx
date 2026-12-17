@@ -9,7 +9,7 @@ import type { Draft, Target } from "@/lib/changes";
 import { fieldValue } from "@/lib/present";
 
 export default function ChangesPage() {
-  const { t, lang, products, scan, drafts, log, putDrafts, approve, notify } = useApp();
+  const { t, lang, products, store, scan, drafts, log, putDrafts, approve, notify } = useApp();
   const [off, setOff] = useState<Set<string>>(new Set()); // 기본은 모두 선택, 뺀 것만 기억
   const [demo, setDemo] = useState<DemoCase>("ok");
   const [step, setStep] = useState<{ n: number; of: number } | null>(null);
@@ -130,12 +130,12 @@ export default function ChangesPage() {
       <dialog ref={dialog} className="confirm" aria-labelledby="confirm-title" onCancel={(e) => step && e.preventDefault()}>
         <h2 id="confirm-title">{t.c.confirmTitle(step?.of ?? picked.length)}</h2>
         <p>{t.c.confirmHelp}</p>
-        <p>{t.c.confirmDemo}</p>
+        <p>{store ? t.c.confirmLive(store.name) : t.c.confirmDemo}</p>
         {step ? (
           <div className="working" role="status"><p>{t.c.applying(step.n, step.of)}</p><div className="bar"><i style={{ transform: `scaleX(${step.n / step.of})` }} /></div></div>
         ) : (
           <>
-            <Select label={t.c.demo} value={demo} onChange={(v) => setDemo(v as DemoCase)} options={Object.entries(t.c.demoOpt)} />
+            {!store && <Select label={t.c.demo} value={demo} onChange={(v) => setDemo(v as DemoCase)} options={Object.entries(t.c.demoOpt)} />}
             <div className="confirm-act">
               <button type="button" className="btn ghost" onClick={() => dialog.current?.close()}>{t.c.cancel}</button>
               <button type="button" className="btn primary" onClick={run}>{t.c.confirmYes}</button>

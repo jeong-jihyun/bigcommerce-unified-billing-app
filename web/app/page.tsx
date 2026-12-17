@@ -39,11 +39,11 @@ export default function Overview() {
         <div>
           <h1>
             {running
-              ? scan.state === "idle" ? t.o.first : t.o.reading(scan.read, products.length)
+              ? scan.state === "idle" ? t.o.first : t.o.reading(scan.read, scan.total)
               : worst!.size ? t.o.headline(worst!.size) : t.o.allGood}
           </h1>
           <p>
-            {t.o.total(products.length)}
+            {t.o.total(scan.total)}
             {jobs[0] && <> · {t.o.last(time(jobs[0].at))}</>}
           </p>
         </div>
@@ -51,7 +51,7 @@ export default function Overview() {
           <RefreshCw size={18} aria-hidden="true" className={running ? "spin" : ""} />
           {running ? t.o.scanning : t.o.scan}
         </button>
-        <div className="bar" data-on={running}><i style={{ transform: `scaleX(${scan.read / products.length})` }} /></div>
+        <div className="bar" data-on={running}><i style={{ transform: `scaleX(${scan.read / Math.max(scan.total, 1)})` }} /></div>
       </section>
 
       <nav className="counts" aria-label={t.o.counts}>
