@@ -1,16 +1,16 @@
 "use client";
 
 import { ChevronDown, RefreshCw } from "lucide-react";
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useMemo } from "react";
 import { useApp } from "@/components/app-provider";
+import { ProductRows } from "@/components/product-rows";
+import { queryProducts, STATUSES } from "@/lib/query";
 import { groupByRule, worstByProduct } from "@/lib/rules";
-import type { Issue, Severity } from "@/lib/types";
-
-const LEVELS: (Severity | "ok")[] = ["high", "medium", "low", "ok"];
+import type { Issue } from "@/lib/types";
 
 export default function Overview() {
   const { t, lang, products, scan, jobs, checkNow } = useApp();
-  const [picked, setPicked] = useState<number | null>(null);
   const result = scan.result;
   const worst = useMemo(() => (result ? worstByProduct(result.issues) : null), [result]);
   const groups = useMemo(() => (result ? groupByRule(result.issues) : []), [result]);
@@ -28,7 +28,10 @@ export default function Overview() {
     if (i.conflictsWith) parts.push(t.o.sameSku(i.value, i.conflictsWith.map(name).join(", ")));
     return parts.join(" · ") || byId.get(i.productId)?.sku;
   };
-  const pickedIssues = picked && result ? result.issues.filter((i) => i.productId === picked) : [];
+  const first = useMemo(
+    () => (result ? queryProducts(products, result.issues, { q: "", status: "", cat: "", sort: "" }).rows.filter((p) => worst!.has(p.id)) : []),
+    [products, result, worst],
+  );
 
   return (
     <>
@@ -51,43 +54,26 @@ export default function Overview() {
         <div className="bar" data-on={running}><i style={{ transform: `scaleX(${scan.read / products.length})` }} /></div>
       </section>
 
+      <nav className="counts" aria-label={t.o.counts}>
+        {STATUSES.map((s) => (
+          <Link key={s} href={`/products?status=${s}`} className={s}>
+            <span className={`tag ${s}`}>{t.severity[s]}</span>
+            <strong>{worst ? products.filter((p) => stateOf(p.id) === s).length : "–"}<small>{worst && t.o.unit}</small></strong>
+            <span>{t.o.countHelp[s]}</span>
+          </Link>
+        ))}
+      </nav>
+
       <div className="cols">
         <div>
-          <section className="card">
-            <h2>{t.o.map}</h2>
-            <p className="help">{t.o.mapHelp}</p>
-            <ul className="legend">
-              {LEVELS.map((l) => (
-                <li key={l}>
-                  <i className={`cell ${l}`} aria-hidden="true" />
-                  {t.severity[l]}
-                  <b>{worst ? products.filter((p) => stateOf(p.id) === l).length : "–"}</b>
-                </li>
-              ))}
-            </ul>
-            <div className="map">
-              {products.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={`cell ${worst ? stateOf(p.id) : "wait"}`}
-                  aria-label={worst ? t.o.cell(p.name, t.severity[stateOf(p.id)]) : p.name}
-                  aria-pressed={picked === p.id}
-                  onClick={() => setPicked(picked === p.id ? null : p.id)}
-                />
-              ))}
-            </div>
-            <div className="picked" aria-live="polite">
-              {picked && worst ? (
-                <>
-                  <b>{name(picked)}</b>
-                  <span>{pickedIssues.length ? [...new Set(pickedIssues.map((i) => t.rules[i.rule].title))].join(", ") : t.severity.ok}</span>
-                </>
-              ) : (
-                <span>{t.o.mapPick}</span>
-              )}
-            </div>
-          </section>
+          {first.length > 0 && result && (
+            <section className="card list-card">
+              <h2>{t.o.look}</h2>
+              <p className="help">{t.o.lookHelp}</p>
+              <ProductRows products={first.slice(0, 6)} issues={result.issues} />
+              <Link href="/issues" className="btn ghost more">{t.o.seeAll(worst!.size)}</Link>
+            </section>
+          )}
 
           {groups.length > 0 && (
             <section className="card">
@@ -106,6 +92,7 @@ export default function Overview() {
                       {g.issues.map((i) => (
                         <li key={`${i.productId}-${i.variantId ?? 0}`}><b>{name(i.productId)}</b><span>{detail(i)}</span></li>
                       ))}
+                      <li><Link className="link" href={`/issues?rule=${g.rule}`}>{t.l.seeIssues}</Link></li>
                     </ul>
                   </details>
                 ))}

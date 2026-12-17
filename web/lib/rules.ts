@@ -83,6 +83,7 @@ export function runChecks(products: Product[]): ScanResult {
       });
     }
   }
+  issues.sort((a, b) => RANK[a.severity] - RANK[b.severity]); // 상품 하나의 문제도 심각한 것부터
   return { issues, exceptions };
 }
 

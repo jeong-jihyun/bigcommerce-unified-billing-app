@@ -49,7 +49,7 @@ export function LangSwitch() {
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const { t, toast } = useApp();
-  const path = usePathname();
+  const path = usePathname().replace(/^\/products\/.*/, "/products");
   return (
     <div className="shell">
       <aside className="side">

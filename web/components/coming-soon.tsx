@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useApp } from "./app-provider";
 
-export function ComingSoon({ page, stage }: { page: "issues" | "products" | "changes" | "history" | "plan"; stage: number }) {
+export function ComingSoon({ page, stage }: { page: "changes" | "history" | "plan"; stage: number }) {
   const { t } = useApp();
   const p = t.pages[page];
   return (
