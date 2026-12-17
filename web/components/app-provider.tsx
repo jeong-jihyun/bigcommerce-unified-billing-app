@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { type Applied, applyDraft, applyEdit, type Draft, type Edit, type Failure, readValue, revert } from "@/lib/changes";
 import { DEMO_PRODUCTS } from "@/lib/demo-catalog";
 import { DICT, LANG_COOKIE, type Lang } from "@/lib/i18n";
-import { fetchProducts, fetchStore, LiveError, type Problem, readEntry, sendDraft, sendUndo } from "@/lib/live";
+import { fetchProducts, fetchStore, LiveError, type Problem, readEntry, sendDraft, sendUndo, syncHistory } from "@/lib/live";
 import { setUnits } from "@/lib/present";
 import { runChecks, worstByProduct } from "@/lib/rules";
 import type { StoreInfo } from "@/lib/store-info";
@@ -12,11 +12,14 @@ import type { Product } from "@/lib/types";
 
 export type CheckJob = { at: number; total: number; flagged: number };
 export type Outcome = { saved: number; failed: number };
+/** boot: 확인 중, welcome: 주소로 바로 연 첫 화면, demo: 예시, live: 실제 쇼핑몰 */
+export type Mode = "boot" | "welcome" | "demo" | "live";
 export type DemoCase = "ok" | "conflict" | "busy";
 /** 이 브라우저에 저장하는 전부. 서버 DB로 옮길 예정. edits 는 예시 상품에만 쓴다. */
 type Db = { jobs: CheckJob[]; edits: Edit[]; drafts: Draft[]; log: Applied[] };
 
 const DEMO_KEY = "cc_demo_v2";
+const DEMO_ON = "cc_demo_on";
 const PAGE = 10;
 const EMPTY: Db = { jobs: [], edits: [], drafts: [], log: [] };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -51,6 +54,8 @@ function useAppState(initialLang: Lang) {
   const [store, setStore] = useState<StoreInfo | null>(null);
   const [live, setLive] = useState<Product[] | null>(null);
   const isLive = useRef(false);
+  const [mode, setMode] = useState<Mode>("boot");
+  const [shared, setShared] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [scan, setScan] = useState({ state: "idle" as "idle" | "running" | "done", read: 0, total: DEMO_PRODUCTS.length, seen: false });
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
@@ -103,7 +108,12 @@ function useAppState(initialLang: Lang) {
         keyRef.current = `cc_store_${info.hash}`;
         commit(() => load(keyRef.current));
       }
+      const history = syncHistory(dbRef.current.log).then(
+        (log) => { commit((d) => ({ ...d, log })); setShared(true); },
+        () => setShared(false), // 이력을 못 읽어도 점검은 계속한다
+      );
       const list = await fetchProducts((read, total) => setScan((s) => ({ ...s, read, total })));
+      await history;
       setLive(list);
       const flagged = record || dbRef.current.jobs.length === 0 ? addJob(list) : 0;
       setScan({ state: "done", read: list.length, total: list.length, seen: true });
@@ -125,6 +135,14 @@ function useAppState(initialLang: Lang) {
     }
   }, [checkDemo, checkLive]);
 
+  const startDemo = useCallback(() => {
+    try { sessionStorage.setItem(DEMO_ON, "1"); } catch {}
+    setMode("demo");
+    commit(() => load(DEMO_KEY));
+    if (dbRef.current.jobs.length === 0) void check();
+    else setScan({ state: "done", read: DEMO_PRODUCTS.length, total: DEMO_PRODUCTS.length, seen: true });
+  }, [check, commit]);
+
   const booted = useRef(false);
   useEffect(() => {
     if (booted.current) return;
@@ -132,13 +150,15 @@ function useAppState(initialLang: Lang) {
     queueMicrotask(() => {
       const entry = readEntry();
       isLive.current = entry.live;
+      if (entry.live) setMode("live");
       if (entry.problem) return setProblem(entry.problem);
       if (entry.live) return void check(false);
-      commit(() => load(DEMO_KEY));
-      if (dbRef.current.jobs.length === 0) void check();
-      else setScan({ state: "done", read: DEMO_PRODUCTS.length, total: DEMO_PRODUCTS.length, seen: true });
+      let demo = false;
+      try { demo = sessionStorage.getItem(DEMO_ON) === "1"; } catch {}
+      if (demo) startDemo();
+      else setMode("welcome");
     });
-  }, [check, commit]);
+  }, [check, startDemo]);
 
   const setLang = useCallback((next: Lang) => {
     setLangState(next);
@@ -181,13 +201,13 @@ function useAppState(initialLang: Lang) {
         if (!d) continue;
         let failure: Failure | undefined;
         let saved: Product | undefined;
-        let imageId: number | undefined;
+        let entry: Applied | undefined;
         if (isLive.current) {
           try {
             const r = await sendDraft(d);
             failure = r.failure;
             saved = r.product;
-            imageId = r.imageId;
+            entry = r.entry;
             replaceLive(r.product);
           } catch (e) {
             failure = { kind: "busy" };
@@ -212,7 +232,7 @@ function useAppState(initialLang: Lang) {
             ...x,
             edits: isLive.current ? x.edits : [...x.edits, { productId, variantId, field, value: after }],
             drafts: x.drafts.filter((y) => y.id !== id),
-            log: [{ id: `${id}@${Date.now()}`, productId, variantId, field, rule, before, after: stored ?? after, at: Date.now(), name: saved?.name, imageId }, ...x.log],
+            log: [entry ?? { id: `${id}@${Date.now()}`, productId, variantId, field, rule, before, after: stored ?? after, at: Date.now(), name: saved?.name }, ...x.log],
           }));
         }
         onStep(n + 1);
@@ -228,11 +248,15 @@ function useAppState(initialLang: Lang) {
     const a = dbRef.current.log.find((x) => x.id === id);
     if (!a || a.undo || a.undoneAt || running.current) return { kind: "busy" };
     running.current = true;
+    const mark = (at: number, entry?: Applied) =>
+      commit((x) => ({ ...x, log: [...(entry ? [entry] : []), ...x.log.map((y) => (y.id === id ? { ...y, undoneAt: at } : y))] }));
     try {
       if (isLive.current) {
-        const r = await sendUndo(a);
+        const r = await sendUndo(a.id);
         replaceLive(r.product);
         if (r.failure) return r.failure;
+        if (r.undoneAt) { mark(r.undoneAt); return { kind: "busy" }; } // 다른 기기에서 먼저 되돌렸다. 화면에 그 시각이 나온다
+        if (r.entry) { mark(r.entry.at, r.entry); return null; }
       } else {
         await wait(350);
         const r = revert(build(dbRef.current.edits), a);
@@ -241,10 +265,7 @@ function useAppState(initialLang: Lang) {
         commit((x) => ({ ...x, edits: [...x.edits, { productId: a.productId, variantId: a.variantId, field: a.field, value }] }));
       }
       const at = Date.now();
-      commit((x) => ({
-        ...x,
-        log: [{ ...a, id: `${a.id}~undo`, before: a.after, after: a.before, at, undo: true }, ...x.log.map((y) => (y.id === id ? { ...y, undoneAt: at } : y))],
-      }));
+      mark(at, { ...a, id: `${a.id}~undo`, before: a.after, after: a.before, at, undo: true });
       return null;
     } catch (e) {
       if (e instanceof LiveError && e.problem === "expired") setProblem("expired");
@@ -256,8 +277,8 @@ function useAppState(initialLang: Lang) {
 
   const scanView = useMemo(() => ({ state: scan.state, read: scan.read, total: scan.total, result }), [scan.state, scan.read, scan.total, result]);
   return useMemo(
-    () => ({ lang, setLang, t, products, store, problem, retry: () => void check(false), scan: scanView, jobs: db.jobs, drafts: db.drafts, log: db.log, checkNow, reset, putDrafts, approve, undo, toast, notify }),
-    [lang, setLang, t, products, store, problem, check, scanView, db, checkNow, reset, putDrafts, approve, undo, toast, notify],
+    () => ({ lang, setLang, t, mode, startDemo, shared, products, store, problem, retry: () => void check(false), scan: scanView, jobs: db.jobs, drafts: db.drafts, log: db.log, checkNow, reset, putDrafts, approve, undo, toast, notify }),
+    [lang, setLang, t, mode, startDemo, shared, products, store, problem, check, scanView, db, checkNow, reset, putDrafts, approve, undo, toast, notify],
   );
 }
 

@@ -1,8 +1,9 @@
 "use client";
 
-import { ClipboardCheck, CreditCard, History, LayoutDashboard, Package, PencilLine, Settings } from "lucide-react";
+import { ClipboardCheck, CreditCard, History, LayoutDashboard, Package, PencilLine, Settings, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { STORE_APP_URL } from "@/lib/store-info";
 import { useApp } from "./app-provider";
 
 const SIDE = [
@@ -48,9 +49,27 @@ export function LangSwitch() {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { t, toast, drafts, store, problem, retry, scan } = useApp();
+  const { t, toast, drafts, store, problem, retry, scan, mode, startDemo } = useApp();
   const badge = (key: string) => key === "changes" && drafts.length > 0 && <span className="badge" title={t.c.waiting(drafts.length)}>{drafts.length}</span>;
   const path = usePathname().replace(/^\/products\/.*/, "/products");
+  if (mode === "welcome") {
+    return (
+      <div className="welcome">
+        <header><Logo /><LangSwitch /></header>
+        <main>
+          <section className="card">
+            <h1>{t.w.title}</h1>
+            <p>{t.intro}</p>
+            <a className="btn primary" href={STORE_APP_URL}><Store size={20} aria-hidden="true" />{t.w.open}</a>
+            <small>{t.w.openHelp}</small>
+            <hr />
+            <button type="button" className="btn ghost" onClick={startDemo}>{t.w.demo}</button>
+            <small>{t.w.demoHelp}</small>
+          </section>
+        </main>
+      </div>
+    );
+  }
   return (
     <div className="shell">
       <aside className="side">
@@ -72,7 +91,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </header>
       <main>
         <p className="intro">{t.intro}</p>
-        <p className={store ? "demo on" : "demo"}>{store ? t.live(store.name) : problem ? "" : t.demo}</p>
+        {mode === "demo" ? (
+          <div className="sample"><p>{t.demo}</p><a className="btn ghost" href={STORE_APP_URL}>{t.w.open}</a></div>
+        ) : <p className={store ? "demo on" : "demo"}>{store ? t.live(store.name) : mode === "live" && !problem ? t.w.connecting : ""}</p>}
         {problem && (
           <section className="card problem" role="alert">
             <h2>{t.problem[problem].title}</h2>

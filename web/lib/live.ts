@@ -47,9 +47,16 @@ export async function fetchProducts(onRead: (read: number, total: number) => voi
   }
   return [...all.values()];
 }
-type Saved = { product?: Product; imageId?: number; failure?: Failure };
+type Saved = { product?: Product; entry?: Applied; failure?: Failure; undoneAt?: number };
 const post = (body: object) => call<Saved>("/api/apply", { method: "POST", body: JSON.stringify(body) });
-export const sendDraft = (d: Draft) =>
-  post({ productId: d.productId, variantId: d.variantId, field: d.field, before: d.before, after: d.after });
-export const sendUndo = (a: Applied) =>
-  post({ undo: true, productId: a.productId, variantId: a.variantId, field: a.field, before: a.before, after: a.after, imageId: a.imageId });
+export const sendDraft = (d: Draft) => post({ id: d.id, rule: d.rule, productId: d.productId, variantId: d.variantId, field: d.field, before: d.before, after: d.after });
+export const sendUndo = (id: string) => post({ undo: true, id });
+
+/** 서버의 이력을 읽는다. 이 브라우저에만 남아 있던 기록이 있으면 함께 올린다. */
+export async function syncHistory(local: Applied[]): Promise<Applied[]> {
+  const { log } = await call<{ log: Applied[] }>("/api/history");
+  const known = new Set(log.map((a) => a.id));
+  const missing = local.filter((a) => !known.has(a.id)).slice(0, 500);
+  if (missing.length === 0) return log;
+  return (await call<{ log: Applied[] }>("/api/history", { method: "POST", body: JSON.stringify({ log: missing }) })).log;
+}

@@ -17,6 +17,7 @@ type Dict = {
   menu: string;
   language: string;
   demo: string;
+  w: { title: string; open: string; openHelp: string; demo: string; demoHelp: string; connecting: string };
   intro: string;
   live: (name: string) => string;
   problem: Record<"expired" | "install" | "failed", Text>;
@@ -45,7 +46,8 @@ const ko: Dict = {
   navShort: { overview: "개요", issues: "점검", products: "상품", changes: "작업", settings: "설정" },
   menu: "주 메뉴",
   language: "화면 언어",
-  demo: "예시 상품으로 보여 드리는 화면입니다. 실제 쇼핑몰과 연결되어 있지 않습니다.",
+  demo: "예시 화면입니다. 여기서 고친 것은 실제 쇼핑몰에 반영되지 않습니다.",
+  w: { title: "내 쇼핑몰 상품 점검하기", open: "내 쇼핑몰에서 열기", openHelp: "BigCommerce에 로그인하면 실제 상품과 지금까지의 수정 이력이 이어서 나옵니다.", demo: "예시로 둘러보기", demoHelp: "연습용 상품 40개가 나옵니다. 실제 쇼핑몰과 무관합니다.", connecting: "쇼핑몰에 연결하는 중" },
   intro: "쇼핑몰에 올린 상품에서 빠지거나 잘못된 정보를 찾아, 승인한 것만 고쳐 드립니다.",
   live: (n) => `연결된 쇼핑몰: ${n}`,
   problem: {
@@ -99,7 +101,8 @@ const en: Dict = {
   navShort: { overview: "Overview", issues: "Issues", products: "Products", changes: "Changes", settings: "Settings" },
   menu: "Main menu",
   language: "Language",
-  demo: "You are viewing sample products. No live store is connected.",
+  demo: "This is a sample. Changes here never reach a real store.",
+  w: { title: "Check your store's products", open: "Open in my store", openHelp: "Sign in to BigCommerce to see your real products and your change history so far.", demo: "Look around with samples", demoHelp: "Shows 40 practice products, unrelated to any real store.", connecting: "Connecting to your store" },
   intro: "Finds missing or wrong details in the products you already sell, and fixes only what you approve.",
   live: (n) => `Connected store: ${n}`,
   problem: {

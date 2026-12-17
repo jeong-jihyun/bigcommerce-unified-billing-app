@@ -9,7 +9,7 @@ import { useTargetText } from "@/components/use-target-text";
 import type { Applied, Failure } from "@/lib/changes";
 
 export default function HistoryPage() {
-  const { t, log, scan, undo, notify } = useApp();
+  const { t, log, scan, undo, notify, mode, shared } = useApp();
   const h = t.c.h;
   const { name, what, show, time } = useTargetText();
   const f = useListParams();
@@ -83,9 +83,9 @@ export default function HistoryPage() {
             </ul>
           )}
           <More total={rows.length} shown={f.shown} set={f.set} />
-          <p className="help scope">{h.scope}</p>
         </section>
       )}
+      <p className="help scope">{h.scope[mode === "demo" ? "demo" : shared ? "shared" : "local"]}</p>
 
       <dialog ref={dialog} className="confirm" aria-labelledby="undo-title" onCancel={(e) => busy && e.preventDefault()}>
         {target && (

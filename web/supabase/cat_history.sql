@@ -1,0 +1,4 @@
+-- 적용됨(2026-12-18): 공유 Supabase(noshow-zero)의 마이그레이션 cat_history
+-- cat_history(store_key, id, entry, at, undone_at): 쇼핑몰별 수정 이력. 표는 밖에서 직접 읽을 수 없고
+-- 함수 cat_log(p_gate, p_op: list|get|add, p_key, p_rows, p_id) 로만 다룬다.
+-- add 에 p_id 를 주면 그 기록에 되돌린 시각도 함께 적는다. 앱을 지우면 cat_stores 행과 함께 이력도 지워진다.

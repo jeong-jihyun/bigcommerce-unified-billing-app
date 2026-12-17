@@ -1,25 +1,16 @@
-import type { Applied, Draft, Field } from "@/lib/changes";
-import { applyToStore, HttpError, type Job, requireStore, respond } from "@/lib/server/bc";
+import type { Applied } from "@/lib/changes";
+import { readValue } from "@/lib/changes";
+import { applyToStore, HttpError, requireStore, respond } from "@/lib/server/bc";
+import { addHistory, getHistory } from "@/lib/server/history";
+import { parseDraft } from "@/lib/server/parse";
 
-const FIELDS: Field[] = ["images", "description", "sku", "price", "weight", "meta_description"];
-const VARIANT_FIELDS: Field[] = ["sku", "price", "weight"];
-const id = (v: unknown) => typeof v === "number" && Number.isSafeInteger(v) && v > 0;
-const value = (v: unknown) => typeof v === "string" || (typeof v === "number" && Number.isFinite(v));
-
-type Body = Partial<Omit<Applied, "undo">> & { undo?: unknown };
-function parse(d: Body | null): Job {
-  const ok = d && id(d.productId) && FIELDS.includes(d.field!) && (d.after === null || value(d.after)) && (d.before === null || value(d.before)) &&
-    (d.variantId === undefined || (id(d.variantId) && VARIANT_FIELDS.includes(d.field!)));
-  if (!ok) throw new HttpError(400, "bad");
-  if (d.undo !== true) {
-    if (d.after === null) throw new HttpError(400, "bad");
-    return { mode: "apply", draft: d as Draft };
+/** 쇼핑몰에는 이미 저장됐으므로, 이력 저장이 실패해도 결과는 돌려준다. 다음에 열 때 브라우저가 다시 올린다. */
+async function record(store: string, entry: Applied, undoneId?: string) {
+  for (let n = 0; n < 2; n++) {
+    try { return void (await addHistory(store, [entry], undoneId)); } catch (e) {
+      console.error("catalog-check history", e instanceof Error ? e.message : "unknown");
+    }
   }
-  // 되돌릴 값은 빈 값이나 0일 수 있다. 종류만 맞는지 본다.
-  const numeric = d.field === "price" || d.field === "weight" || d.field === "images";
-  const fits = d.before === null ? d.variantId !== undefined && numeric : typeof d.before === (numeric ? "number" : "string");
-  if (!fits || (d.field === "images" && !id(d.imageId))) throw new HttpError(400, "bad");
-  return { mode: "undo", entry: d as Applied };
 }
 
 export const POST = (req: Request) =>
@@ -27,7 +18,28 @@ export const POST = (req: Request) =>
     const ctx = await requireStore(req);
     const text = await req.text();
     if (text.length > 200_000) throw new HttpError(413, "large");
-    let body: Body | null = null;
+    let body: Record<string, unknown> | null = null;
     try { body = JSON.parse(text); } catch {}
-    return applyToStore(ctx, parse(body));
+    const at = Date.now();
+
+    if (body?.undo === true) {
+      // 되돌릴 값은 브라우저가 아니라 서버에 남긴 기록에서 읽는다.
+      const a = typeof body.id === "string" ? await getHistory(ctx.store, body.id) : null;
+      if (!a || a.undo || (a.field === "images" && !a.imageId)) throw new HttpError(400, "bad");
+      if (a.undoneAt) return { undoneAt: a.undoneAt };
+      const r = await applyToStore(ctx, { mode: "undo", entry: a });
+      if ("failure" in r) return r;
+      const entry: Applied = { ...a, id: `${a.id}~undo`, before: a.after, after: a.before, at, undo: true };
+      await record(ctx.store, entry, a.id);
+      return { product: r.product, entry };
+    }
+
+    const d = parseDraft(body);
+    if (!d) throw new HttpError(400, "bad");
+    const r = await applyToStore(ctx, { mode: "apply", draft: d });
+    if ("failure" in r) return r;
+    const stored = d.field === "images" ? undefined : readValue([r.product], d);
+    const entry: Applied = { ...d, id: `${d.id}@${at}`, after: stored ?? d.after, at, name: r.product.name, ...(r.imageId ? { imageId: r.imageId } : {}) };
+    await record(ctx.store, entry);
+    return { product: r.product, entry };
   });

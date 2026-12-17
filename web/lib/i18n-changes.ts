@@ -27,7 +27,7 @@ export const changesKo = {
   rebase: "지금 값과 다시 비교", rebased: "지금 값 기준으로 바꿨어요. 다시 확인하고 승인해 주세요",
   done: "최근 반영한 수정", doneEmpty: "아직 반영한 수정이 없어요.", applied: "반영됨", failed: "반영 안 됨",
   h: {
-    intro: "반영한 수정을 확인하고, 필요하면 예전 값으로 되돌립니다.", scope: "이 브라우저에서 한 수정만 보입니다. 다른 기기와 함께 보는 기능은 다음 단계에서 열립니다.",
+    intro: "반영한 수정을 확인하고, 필요하면 예전 값으로 되돌립니다.", scope: { shared: "이 쇼핑몰의 이력입니다. 어느 기기에서 열어도 똑같이 보입니다.", local: "서버에서 이력을 읽지 못해 이 브라우저에 있는 기록만 보입니다. 새로고침하면 다시 읽습니다.", demo: "예시 이력은 이 브라우저에만 남습니다." },
     empty: "아직 반영한 수정이 없어요", emptyHelp: "수정 작업에서 승인한 내용이 여기에 쌓입니다.", search: "상품 이름으로 찾기", kind: "기록 종류", saved: "반영", undone: "되돌림",
     undo: "되돌리기", undoing: "되돌리는 중", already: (t: string) => `${t}에 되돌렸습니다`, done: "예전 값으로 되돌렸어요",
     confirm: "이 값으로 되돌릴까요?", confirmHelp: "최신 값을 다시 읽어 보고, 그 뒤에 다른 수정이 있었으면 덮어쓰지 않고 멈춥니다.", nowValue: "지금 값", backTo: "되돌릴 값", yes: "되돌리기",
@@ -65,7 +65,7 @@ export const changesEn: Changes = {
   rebase: "Compare with the current value", rebased: "Now compared with the current value. Review and approve again",
   done: "Recently saved changes", doneEmpty: "No changes saved yet.", applied: "Saved", failed: "Not saved",
   h: {
-    intro: "Review saved changes and go back to an old value when you need to.", scope: "Only changes made in this browser appear here. Sharing across devices opens in the next stage.",
+    intro: "Review saved changes and go back to an old value when you need to.", scope: { shared: "This is the store's history. It looks the same on every device.", local: "The shared history could not be read, so only this browser's records appear. Reload to try again.", demo: "Sample history stays in this browser only." },
     empty: "No changes saved yet", emptyHelp: "What you approve in Changes collects here.", search: "Find by product name", kind: "Type", saved: "Saved", undone: "Undone",
     undo: "Undo", undoing: "Undoing", already: (t) => `Undone ${t}`, done: "The old value is back",
     confirm: "Go back to this value?", confirmHelp: "We read the latest value first. If it was changed again since, nothing is overwritten.", nowValue: "Value now", backTo: "Goes back to", yes: "Undo",
