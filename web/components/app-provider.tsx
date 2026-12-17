@@ -147,6 +147,7 @@ function useAppState(initialLang: Lang) {
   useEffect(() => {
     if (booted.current) return;
     booted.current = true;
+    if (window.self !== window.top) document.documentElement.dataset.embed = "";
     queueMicrotask(() => {
       const entry = readEntry();
       isLive.current = entry.live;

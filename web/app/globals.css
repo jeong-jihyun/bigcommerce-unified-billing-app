@@ -332,4 +332,16 @@ a.back { text-decoration: none; }
   .card h2 { font-size: 20px; }
   .toast-area { left: 336px; }
 }
+/* BigCommerce 관리 화면 안, 폰 크기: 틀이 실제 화면보다 길어 아래쪽이 잘린다. 아래에 붙는 것을 모두 위로 올린다. */
+@media (max-width: 767.98px) {
+  [data-embed] .shell { display: flex; flex-direction: column; }
+  [data-embed] .top { position: static; order: -2; }
+  [data-embed] .tabs { position: sticky; inset: 0 auto auto; order: -1; border: 0; border-bottom: 1px solid var(--border); padding: 0; }
+  [data-embed] .tabs a[aria-current] { box-shadow: inset 0 -3px var(--blue); }
+  [data-embed] main { width: 100%; padding-bottom: 140px; }
+  [data-embed] .approve-bar { position: static; }
+  [data-embed] .toast-area { inset: 76px 16px auto; }
+  [data-embed] .confirm { margin-top: 24px; max-height: 78dvh; overflow-y: auto; }
+  [data-embed] .panel { width: calc(100% - 24px); margin: 12px auto auto; max-height: 78dvh; border-radius: 20px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
