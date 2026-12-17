@@ -64,6 +64,7 @@ function useAppState(initialLang: Lang) {
   const [shared, setShared] = useState(false);
   const [me, setMe] = useState<Me>(OWNER);
   const [members, setMembers] = useState<Member[]>([]);
+  const policyQueue = useRef<{ tail: Promise<boolean>; waiting: number; saved: Policy }>({ tail: Promise.resolve(true), waiting: 0, saved: NO_POLICY });
   const [problem, setProblem] = useState<Problem | null>(null);
   const [scan, setScan] = useState({ state: "idle" as "idle" | "running" | "done", read: 0, total: 0, seen: false });
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
@@ -123,6 +124,7 @@ function useAppState(initialLang: Lang) {
           const was = new Map(local.drafts.map((d) => [d.id, d]));
           const drafts = s.drafts.map((d) => { const w = was.get(d.id); return w?.failure && w.after === d.after && w.before === d.before ? { ...d, failure: w.failure } : d; });
           commit((d) => ({ ...d, log: s.log, drafts, policy: s.policy, cloud: true }));
+          policyQueue.current.saved = s.policy;
           setMe(s.me);
           setMembers(s.members);
           setShared(true);
@@ -217,9 +219,19 @@ function useAppState(initialLang: Lang) {
   }, [commit, me.id, online]);
 
   const changePolicy = useCallback(async (c: PolicyPatch): Promise<boolean> => {
-    if (!isLive.current) commit((d) => ({ ...d, policy: patchPolicy(d.policy, c) }));
-    else if (!(await online(async () => { const { policy } = await sendPolicy(c); commit((d) => ({ ...d, policy })); }))) return false;
-    return true;
+    // 누르는 즉시 화면을 바꾸고 저장은 차례로 한다. 연달아 눌러도 무시되는 것이 없어야 한다.
+    const q = policyQueue.current;
+    commit((d) => ({ ...d, policy: patchPolicy(d.policy, c) }));
+    if (!isLive.current) return true;
+    q.waiting++;
+    const mine = q.tail.then(async () => {
+      const ok = await online(async () => { q.saved = (await sendPolicy(c)).policy; });
+      q.waiting--;
+      if (!ok || q.waiting === 0) commit((d) => ({ ...d, policy: q.saved })); // 실패하면 서버에 저장된 값으로 돌아간다
+      return ok;
+    });
+    q.tail = mine;
+    return mine;
   }, [commit, online]);
   const allowMember = useCallback(async (id: string, can: boolean) => {
     if (await online(() => sendMember(id, can))) setMembers((m) => m.map((x) => (x.id === id ? { ...x, can } : x)));

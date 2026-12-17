@@ -340,6 +340,7 @@ a.back { text-decoration: none; }
 .set li > span:first-child { flex: 1 1 0; min-width: 0; }
 .set b { font-weight: 600; }
 .set small { display: block; font-size: 14px; color: var(--muted); }
+.set .now { color: var(--ink); }
 .set .is-off b { color: var(--muted); }
 .set .allow { font-size: 15px; color: var(--muted); white-space: nowrap; }
 .set select { min-height: 44px; padding: 0 8px; font: inherit; font-size: 16px; color: var(--ink); border: 1px solid #c5cfde; border-radius: 10px; background: var(--surface); }

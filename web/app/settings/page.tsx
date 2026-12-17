@@ -19,7 +19,7 @@ export default function SettingsPage() {
   const m = t.m;
   const found = useMemo(() => new Map(groupByRule(scan.result?.issues ?? []).map((g) => [g.rule, g.productIds.length])), [scan.result]);
   const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); await fn(); setBusy(""); };
-  const locked = !me.owner || busy !== "";
+  const locked = !me.owner;
   const others = members.filter((x) => x.id !== me.id);
   return (
     <>
@@ -34,11 +34,11 @@ export default function SettingsPage() {
             const on = !policy.off.includes(id), title = t.rules[id].title;
             return (
               <li key={id} className={on ? undefined : "is-off"}>
-                <span><b>{title}</b><small>{on ? m.found(found.get(id) ?? 0) : m.off}</small></span>
-                <select aria-label={m.level(title)} value={severityOf(id, policy)} disabled={locked || !on} onChange={(e) => { const severity = e.target.value as Severity; void run(id, () => changePolicy({ kind: "severity", rule: id, severity })); }}>
+                <span><b>{title}</b><small>{m.about[id]}</small><small className="now">{on ? m.found(found.get(id) ?? 0) : m.off}</small></span>
+                <select aria-label={m.level(title)} value={severityOf(id, policy)} disabled={locked || !on} onChange={(e) => { const severity = e.target.value as Severity; void changePolicy({ kind: "severity", rule: id, severity }); }}>
                   {(["high", "medium", "low"] as const).map((s) => <option key={s} value={s}>{t.severity[s]}</option>)}
                 </select>
-                <Switch label={m.use(title)} on={on} disabled={locked} onChange={(v) => void run(id, () => changePolicy({ kind: "rule", rule: id, on: v }))} />
+                <Switch label={m.use(title)} on={on} disabled={locked} onChange={(v) => { void changePolicy({ kind: "rule", rule: id, on: v }); notify(m.turned(title, v)); }} />
               </li>
             );
           })}
@@ -54,7 +54,7 @@ export default function SettingsPage() {
               return (
                 <li key={key}>
                   <span><b>{name}</b><small>{t.rules[s.rule].title}</small></span>
-                  {me.owner && <button type="button" className="btn ghost" disabled={busy !== ""} aria-label={`${m.unskip}: ${name}`} onClick={() => void run(key, async () => { if (await changePolicy({ kind: "skip", on: false, skip: s })) notify(m.unskipped); })}>{m.unskip}</button>}
+                  {me.owner && <button type="button" className="btn ghost" disabled={busy === key} aria-label={`${m.unskip}: ${name}`} onClick={() => void run(key, async () => { if (await changePolicy({ kind: "skip", on: false, skip: s })) notify(m.unskipped); })}>{m.unskip}</button>}
                 </li>
               );
             })}
@@ -71,7 +71,7 @@ export default function SettingsPage() {
               <li key={x.id}>
                 <span><b>{x.label || m.noName}</b><small>{m.staff}</small></span>
                 <span className="allow">{m.allow}</span>
-                <Switch label={m.allowOf(x.label || m.noName)} on={x.can} disabled={busy !== ""} onChange={(v) => void run(x.id, () => allowMember(x.id, v))} />
+                <Switch label={m.allowOf(x.label || m.noName)} on={x.can} disabled={busy === x.id} onChange={(v) => void run(x.id, () => allowMember(x.id, v))} />
               </li>
             ))}
           </ul>

@@ -1,5 +1,12 @@
+import type { RuleId } from "./types";
+
 // 점검 규칙, 예외 상품, 직원 권한 문구
 export const settingsKo = {
+  about: {
+    "CAT-001": "상품 사진", "CAT-002": "상품 페이지 본문에 나오는 긴 글", "CAT-003": "재고 관리에 쓰는 상품 번호",
+    "CAT-004": "판매 가격", "CAT-005": "배송비 계산에 쓰는 무게", "CAT-006": "구글 같은 검색 결과에 나오는 짧은 소개 글",
+  } as Record<RuleId, string>,
+  turned: (r: string, on: boolean) => `${r}: 점검을 ${on ? "켰어요" : "껐어요"}`,
   rules: "점검 규칙", rulesHelp: "끄면 그 문제는 점검에서 나오지 않습니다. 바꾸면 바로 적용됩니다.", use: (r: string) => `${r} 점검하기`, level: (r: string) => `${r} 중요도`,
   found: (n: number) => (n ? `지금 상품 ${n}개` : "지금 없음"), off: "점검 안 함", allOff: "모든 규칙이 꺼져 있어 문제가 나오지 않습니다.",
   skips: "점검에서 뺀 상품", skipsNone: "없습니다. 점검 결과에서 문제를 누르고 \"이 상품은 괜찮음\"을 누르면 여기에 모입니다.", unskip: "다시 점검", unskipped: "다시 점검합니다",
@@ -13,6 +20,11 @@ export const settingsKo = {
 };
 export type SettingsText = typeof settingsKo;
 export const settingsEn: SettingsText = {
+  about: {
+    "CAT-001": "Product photos", "CAT-002": "The long text on the product page", "CAT-003": "The code used for stock keeping",
+    "CAT-004": "The selling price", "CAT-005": "Used to work out shipping", "CAT-006": "The short text shown in search results such as Google",
+  },
+  turned: (r, on) => `${r}: check turned ${on ? "on" : "off"}`,
   rules: "Check rules", rulesHelp: "Issues from a rule you turn off no longer appear. Changes apply right away.", use: (r) => `Check for: ${r}`, level: (r) => `Severity of: ${r}`,
   found: (n) => (n ? `${n} product${n === 1 ? "" : "s"} now` : "None now"), off: "Not checked", allOff: "Every rule is off, so no issues appear.",
   skips: "Products left out", skipsNone: "None. Open an issue and choose \"This product is fine\" to add it here.", unskip: "Check again", unskipped: "This will be checked again",
