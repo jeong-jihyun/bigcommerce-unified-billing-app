@@ -8,15 +8,16 @@ import { useApp } from "@/components/app-provider";
 import { StatusTag, Waiting } from "@/components/list-kit";
 import { type Draft, type InputError, parseInput, rawOf, readValue, suggest, targetId, targetOf } from "@/lib/changes";
 import { fieldValue, unitOf } from "@/lib/present";
-import { RULES } from "@/lib/rules";
+import { severityOf } from "@/lib/policy";
 
 export default function FixPage() {
   const { id } = useParams<{ id: string }>();
-  const { t, lang, products, scan, drafts, putDrafts } = useApp();
+  const { t, lang, products, scan, drafts, putDrafts, policy } = useApp();
   const router = useRouter();
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, InputError>>({});
   const [none, setNone] = useState(false);
+  const [busy, setBusy] = useState(false);
   const p = products.find((x) => String(x.id) === id);
   const back = <Link href={p ? `/products/${p.id}` : "/products"} className="back"><ArrowLeft size={20} aria-hidden="true" />{p ? p.name : t.l.back}</Link>;
   if (!p) return <>{back}<div className="page-head"><h1>{t.l.notFound}</h1><p>{t.l.notFoundHelp}</p></div></>;
@@ -40,7 +41,7 @@ export default function FixPage() {
     setErrors((x) => { const next = { ...x }; delete next[key]; return next; });
     setNone(false);
   };
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const wrong: Record<string, InputError> = {};
     const next: Draft[] = [];
@@ -55,8 +56,10 @@ export default function FixPage() {
     const firstBad = rows.find((r) => wrong[r.key]);
     if (firstBad) return document.getElementById(firstBad.key)?.focus();
     if (next.length === 0 && cleared.length === 0) return setNone(true);
-    putDrafts(next, cleared);
-    router.push("/changes");
+    setBusy(true);
+    const ok = await putDrafts(next, cleared);
+    setBusy(false);
+    if (ok) router.push("/changes"); // 저장하지 못했으면 넣은 값을 그대로 두고 머문다
   };
 
   return (
@@ -78,7 +81,7 @@ export default function FixPage() {
             return (
               <div className="fix-row" key={key}>
                 <div className="fix-what">
-                  <StatusTag status={RULES.find((r) => r.id === rule)!.severity} />
+                  <StatusTag status={severityOf(rule, policy)} />
                   <b>{t.rules[rule].title}</b>
                   <p>{v && `${t.c.option(v.label)} · `}{t.c.now}: <strong>{fieldValue(target.field, readValue(products, target)!, t, lang)}</strong></p>
                 </div>
@@ -99,7 +102,7 @@ export default function FixPage() {
           })}
           <div className="fix-end">
             <p className="err" role="alert">{none && t.c.fillOne}</p>
-            <button type="submit" className="btn primary">{t.c.toCompare}</button>
+            <button type="submit" className="btn primary" disabled={busy}>{t.c.toCompare}</button>
             <p className="help">{t.c.notYet}</p>
           </div>
         </form>

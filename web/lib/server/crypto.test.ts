@@ -6,7 +6,7 @@ const S = "secret", ID = "client", now = Math.floor(Date.now() / 1000);
 const claims = { aud: ID, iss: "bc", sub: "stores/abc123", exp: now + 60, nbf: now, user: { id: 7 }, owner: { id: 7 } };
 
 describe("서명 확인", () => {
-  it("올바른 요청에서 스토어를 읽는다", () => expect(readPayload(signJwt(claims, S), S, ID)).toEqual({ store: "abc123", user: "7", owner: "7" }));
+  it("올바른 요청에서 스토어를 읽는다", () => expect(readPayload(signJwt(claims, S), S, ID)).toEqual({ store: "abc123", user: "7", owner: "7", email: "" }));
   it.each([
     ["다른 비밀", signJwt(claims, "x")], ["만료", signJwt({ ...claims, exp: now - 1 }, S)], ["다른 앱", signJwt({ ...claims, aud: "other" }, S)],
     ["다른 발급자", signJwt({ ...claims, iss: "evil" }, S)], ["이상한 스토어", signJwt({ ...claims, sub: "stores/../x" }, S)], ["빈 값", ""],
@@ -19,8 +19,8 @@ describe("서명 확인", () => {
   });
   it("BigCommerce 요청은 우리 출입증으로 쓸 수 없고 반대도 안 된다", () => {
     expect(readSession(signJwt({ ...claims, store: "abc123" }, S), S)).toBeNull();
-    const s = makeSession({ store: "abc123", user: "7" }, S);
-    expect(readSession(s, S)).toEqual({ store: "abc123", user: "7" });
+    const s = makeSession({ store: "abc123", user: "7", owner: false }, S);
+    expect(readSession(s, S)).toEqual({ store: "abc123", user: "7", owner: false });
     expect(readPayload(s, S, ID)).toBeNull();
   });
 });

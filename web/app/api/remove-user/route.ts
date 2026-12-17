@@ -1,8 +1,11 @@
 import { CLIENT_ID, clientSecret } from "@/lib/server/config";
+import { forget } from "@/lib/server/conf";
 import { readPayload } from "@/lib/server/crypto";
 
-/** 사용자별로 저장하는 정보가 아직 없어 확인만 한다. */
+/** 쇼핑몰 주인이 직원의 앱 접근을 거두면 그 직원 정보를 지운다. */
 export async function GET(req: Request) {
   const p = readPayload(new URL(req.url).searchParams.get("signed_payload_jwt"), clientSecret(), CLIENT_ID);
-  return p ? Response.json({ ok: true }) : Response.json({ error: "denied" }, { status: 401 });
+  if (!p) return Response.json({ error: "denied" }, { status: 401 });
+  if (p.user) await forget(p.store, p.user);
+  return Response.json({ ok: true });
 }

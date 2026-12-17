@@ -1,3 +1,4 @@
+import { settingsEn, settingsKo, type SettingsText } from "./i18n-settings";
 import { type Changes, changesEn, changesKo } from "./i18n-changes";
 import { type Lists, listsEn, listsKo, notesEn, notesKo } from "./i18n-lists";
 import type { ExceptionReason, RuleId, Severity } from "./types";
@@ -34,11 +35,12 @@ type Dict = {
     seeProducts: (n: number) => string;
   };
   l: Lists;
+  m: SettingsText;
   c: Changes;
   notes: Record<RuleId, string>;
   soon: { badge: (n: number) => string; back: string };
   pages: Record<"plan", Text & { items: string[] }>;
-  s: { intro: string; store: string; storeName: string; storeState: string; storeLive: (n: number) => string; lang: string; langHelp: string; history: string; plan: string; later: string; laterBody: string; reset: string; resetHelp: string; resetDo: string; resetDone: string };
+  s: { intro: string; store: string; storeName: string; storeState: string; storeLive: (n: number) => string; lang: string; langHelp: string; history: string; plan: string; reset: string; resetHelp: string; resetDo: string; resetDone: string };
 };
 
 const ko: Dict = {
@@ -83,6 +85,7 @@ const ko: Dict = {
     seeProducts: (n) => `상품 ${n}개 보기`,
   },
   l: listsKo,
+  m: settingsKo,
   c: changesKo,
   notes: notesKo,
   soon: { badge: (n) => `${n}단계에서 열립니다`, back: "개요로 돌아가기" },
@@ -90,8 +93,8 @@ const ko: Dict = {
     plan: { title: "구독 및 요금제", body: "BigCommerce 통합청구로 구독을 관리하는 화면입니다.", items: ["요금제 선택과 결제 화면 이동", "구독 중·취소 예정·만료 상태", "요금제별 사용 범위"] },
   },
   s: {
-    intro: "스토어 연결과 화면 언어를 관리합니다.", store: "연결된 스토어", storeName: "예시 스토어", storeState: "BigCommerce에 앱을 설치해 열면 그 쇼핑몰의 상품이 나옵니다.", storeLive: (n: number) => `상품 ${n}개를 읽어 왔습니다.`,
-    lang: "화면 언어", langHelp: "이 브라우저에 저장됩니다.", history: "변경 이력", plan: "구독 및 요금제", later: "점검 규칙과 권한", laterBody: "규칙을 켜고 끄는 설정과 직원 권한은 6단계에서 열립니다.",
+    intro: "점검 규칙, 직원 권한, 화면 언어를 정합니다.", store: "연결된 스토어", storeName: "예시 스토어", storeState: "BigCommerce에 앱을 설치해 열면 그 쇼핑몰의 상품이 나옵니다.", storeLive: (n: number) => `상품 ${n}개를 읽어 왔습니다.`,
+    lang: "화면 언어", langHelp: "이 브라우저에 저장됩니다.", history: "변경 이력", plan: "구독 및 요금제",
     reset: "예시 화면 처음으로", resetHelp: "이 브라우저의 점검 기록과 수정한 내용을 지우고 처음 상태로 되돌립니다.", resetDo: "처음으로", resetDone: "처음 상태로 되돌렸어요",
   },
 };
@@ -138,6 +141,7 @@ const en: Dict = {
     seeProducts: (n) => `Show ${n} products`,
   },
   l: listsEn,
+  m: settingsEn,
   c: changesEn,
   notes: notesEn,
   soon: { badge: (n) => `Opens in stage ${n}`, back: "Back to overview" },
@@ -145,8 +149,8 @@ const en: Dict = {
     plan: { title: "Plan & billing", body: "Manage your subscription through BigCommerce Unified Billing.", items: ["Choose a plan and go to checkout", "Active, cancelling and expired states", "What each plan includes"] },
   },
   s: {
-    intro: "Manage your store connection and language.", store: "Connected store", storeName: "Sample store", storeState: "Install the app in BigCommerce and open it there to see your own products.", storeLive: (n: number) => `${n} products read from this store.`,
-    lang: "Language", langHelp: "Saved in this browser.", history: "History", plan: "Plan & billing", later: "Check rules and permissions", laterBody: "Turning rules on or off and staff permissions open in stage 6.",
+    intro: "Set your check rules, staff permissions and language.", store: "Connected store", storeName: "Sample store", storeState: "Install the app in BigCommerce and open it there to see your own products.", storeLive: (n: number) => `${n} products read from this store.`,
+    lang: "Language", langHelp: "Saved in this browser.", history: "History", plan: "Plan & billing",
     reset: "Restart the sample", resetHelp: "Clears checks and changes made in this browser and goes back to the start.", resetDo: "Restart", resetDone: "Back to the starting point",
   },
 };

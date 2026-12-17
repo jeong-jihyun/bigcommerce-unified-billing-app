@@ -28,7 +28,7 @@ export function verifyJwt(token: string, key: string | Buffer, now = Date.now() 
   }
 }
 
-export type Session = { store: string; user: string };
+export type Session = { store: string; user: string; owner: boolean };
 export const storeOf = (context: unknown) => /^stores\/([a-z0-9]{4,32})$/.exec(String(context))?.[1] ?? null;
 
 /** BigCommerce 가 보낸 서명된 요청을 확인한다. */
@@ -37,7 +37,8 @@ export function readPayload(token: string | null, secret: string, clientId: stri
   const store = c && storeOf(c.sub);
   if (!c || !store || c.iss !== "bc" || c.aud !== clientId) return null;
   const id = (v: unknown) => String((v as { id?: unknown } | null)?.id ?? "");
-  return { store, user: id(c.user), owner: id(c.owner) };
+  const email = (c.user as { email?: unknown } | null)?.email;
+  return { store, user: id(c.user), owner: id(c.owner), email: typeof email === "string" ? email : "" };
 }
 
 const SESSION_HOURS = 12;
@@ -45,7 +46,7 @@ export const makeSession = (s: Session, secret: string) =>
   signJwt({ ...s, exp: Math.floor(Date.now() / 1000) + SESSION_HOURS * 3600 }, derive(secret, "session"));
 export function readSession(token: string, secret: string): Session | null {
   const c = verifyJwt(token, derive(secret, "session"));
-  return c && typeof c.store === "string" ? { store: c.store, user: String(c.user ?? "") } : null;
+  return c && typeof c.store === "string" && typeof c.owner === "boolean" ? { store: c.store, user: String(c.user ?? ""), owner: c.owner } : null;
 }
 
 export const gateOf = (secret: string) => derive(secret, "db-gate").toString("hex");

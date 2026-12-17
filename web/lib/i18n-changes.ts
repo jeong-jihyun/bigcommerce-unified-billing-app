@@ -23,7 +23,7 @@ export const changesKo = {
   confirmYes: "승인하고 반영", cancel: "취소", applying: (a: number, b: number) => `${b}건 중 ${a}건을 처리했어요`,
   demo: "시험할 상황 (예시 전용)", demoOpt: { ok: "정상 반영", conflict: "첫 상품을 다른 직원이 먼저 바꾼 상황", busy: "첫 상품에서 잠시 오류가 난 상황" },
   resultAll: (n: number) => (n === 1 ? "1건을 반영했어요" : `${n}건을 모두 반영했어요`), resultSome: (ok: number, bad: number) => `${ok}건을 반영했고, ${bad}건은 반영하지 못했어요`, resultNone: (n: number) => (n === 1 ? "1건을 반영하지 못했어요" : `${n}건 모두 반영하지 못했어요`), resultHelp: "반영하지 못한 항목은 아래 승인 대기에 남아 있습니다.",
-  fail: { conflict: (v: string) => `그사이 값이 바뀌어 멈췄습니다. 지금 값: ${v}`, busy: "스토어가 잠시 요청을 받지 않았습니다. 바뀐 것은 없습니다. 다시 승인해 주세요.", gone: "상품이나 옵션이 스토어에서 사라졌습니다. 수정안을 빼 주세요.", rejected: "BigCommerce가 이 값을 받아들이지 않았습니다. 바뀐 것은 없습니다. 값을 고쳐 다시 승인해 주세요." },
+  fail: { conflict: (v: string) => `그사이 값이 바뀌어 멈췄습니다. 지금 값: ${v}`, busy: "스토어가 잠시 요청을 받지 않았습니다. 바뀐 것은 없습니다. 다시 승인해 주세요.", gone: "상품이나 옵션이 스토어에서 사라졌습니다. 수정안을 빼 주세요.", rejected: "BigCommerce가 이 값을 받아들이지 않았습니다. 바뀐 것은 없습니다. 값을 고쳐 다시 승인해 주세요.", denied: "반영할 권한이 없어 멈췄습니다. 쇼핑몰 주인에게 요청해 주세요." },
   rebase: "지금 값과 다시 비교", rebased: "지금 값 기준으로 바꿨어요. 다시 확인하고 승인해 주세요",
   done: "최근 반영한 수정", doneEmpty: "아직 반영한 수정이 없어요.", applied: "반영됨", failed: "반영 안 됨",
   h: {
@@ -32,7 +32,7 @@ export const changesKo = {
     undo: "되돌리기", undoing: "되돌리는 중", already: (t: string) => `${t}에 되돌렸습니다`, done: "예전 값으로 되돌렸어요",
     confirm: "이 값으로 되돌릴까요?", confirmHelp: "최신 값을 다시 읽어 보고, 그 뒤에 다른 수정이 있었으면 덮어쓰지 않고 멈춥니다.", nowValue: "지금 값", backTo: "되돌릴 값", yes: "되돌리기",
     addedImage: "추가한 이미지", removeImage: "추가한 이미지를 지웁니다",
-    fail: { conflict: (v: string) => `그 뒤에 값이 바뀌어 되돌리지 않았습니다. 지금 값: ${v}`, busy: "쇼핑몰이 잠시 요청을 받지 않았습니다. 바뀐 것은 없습니다. 다시 눌러 주세요.", gone: "상품, 옵션 또는 이미지가 쇼핑몰에서 사라져 되돌릴 수 없습니다.", rejected: "BigCommerce가 예전 값을 받아들이지 않았습니다. 바뀐 것은 없습니다." },
+    fail: { conflict: (v: string) => `그 뒤에 값이 바뀌어 되돌리지 않았습니다. 지금 값: ${v}`, busy: "쇼핑몰이 잠시 요청을 받지 않았습니다. 바뀐 것은 없습니다. 다시 눌러 주세요.", gone: "상품, 옵션 또는 이미지가 쇼핑몰에서 사라져 되돌릴 수 없습니다.", rejected: "BigCommerce가 예전 값을 받아들이지 않았습니다. 바뀐 것은 없습니다.", denied: "되돌릴 권한이 없습니다. 쇼핑몰 주인에게 요청해 주세요." },
   },
   option: (v: string) => `옵션 ${v}`, pending: "승인 대기 중인 수정안이 있어요", openChanges: "수정 작업 보기",
 };
@@ -61,7 +61,7 @@ export const changesEn: Changes = {
   confirmYes: "Approve and save", cancel: "Cancel", applying: (a, b) => `Processed ${a} of ${b}`,
   demo: "Situation to try (sample only)", demoOpt: { ok: "Everything works", conflict: "A coworker changed the first product", busy: "A brief error on the first product" },
   resultAll: (n) => (n === 1 ? "1 change saved" : `All ${n} changes saved`), resultSome: (ok, bad) => `${ok} saved, ${bad} not saved`, resultNone: (n) => (n === 1 ? "The change was not saved" : `None of the ${n} changes were saved`), resultHelp: "Anything not saved is still waiting for approval below.",
-  fail: { conflict: (v) => `Skipped because the value changed in the meantime. It is now: ${v}`, busy: "The store was briefly unavailable. Nothing changed. Approve it again.", gone: "This product or option is no longer in the store. Remove this change.", rejected: "BigCommerce did not accept this value. Nothing changed. Edit the value and approve it again." },
+  fail: { conflict: (v) => `Skipped because the value changed in the meantime. It is now: ${v}`, busy: "The store was briefly unavailable. Nothing changed. Approve it again.", gone: "This product or option is no longer in the store. Remove this change.", rejected: "BigCommerce did not accept this value. Nothing changed. Edit the value and approve it again.", denied: "You don't have permission to save to the store. Ask the store owner." },
   rebase: "Compare with the current value", rebased: "Now compared with the current value. Review and approve again",
   done: "Recently saved changes", doneEmpty: "No changes saved yet.", applied: "Saved", failed: "Not saved",
   h: {
@@ -70,7 +70,7 @@ export const changesEn: Changes = {
     undo: "Undo", undoing: "Undoing", already: (t) => `Undone ${t}`, done: "The old value is back",
     confirm: "Go back to this value?", confirmHelp: "We read the latest value first. If it was changed again since, nothing is overwritten.", nowValue: "Value now", backTo: "Goes back to", yes: "Undo",
     addedImage: "Added image", removeImage: "The added image is removed",
-    fail: { conflict: (v) => `Not undone, because the value changed again. It is now: ${v}`, busy: "The store was briefly unavailable. Nothing changed. Try again.", gone: "The product, option or image is no longer in the store, so this can't be undone.", rejected: "BigCommerce did not accept the old value. Nothing changed." },
+    fail: { conflict: (v) => `Not undone, because the value changed again. It is now: ${v}`, busy: "The store was briefly unavailable. Nothing changed. Try again.", gone: "The product, option or image is no longer in the store, so this can't be undone.", rejected: "BigCommerce did not accept the old value. Nothing changed.", denied: "You don't have permission to undo. Ask the store owner." },
   },
   option: (v) => `Option ${v}`, pending: "A change is waiting for approval", openChanges: "Open Changes",
 };

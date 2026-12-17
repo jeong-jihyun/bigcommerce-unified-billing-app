@@ -38,7 +38,7 @@ export default function Overview() {
         <div>
           <h1>
             {running
-              ? scan.state === "idle" ? t.o.first : t.o.reading(scan.read, scan.total)
+              ? scan.state === "idle" ? t.o.first : scan.total ? t.o.reading(scan.read, scan.total) : t.w.connecting
               : worst!.size ? t.o.headline(worst!.size) : t.o.allGood}
           </h1>
           <p>

@@ -9,7 +9,7 @@ import { useTargetText } from "@/components/use-target-text";
 import type { Applied, Failure } from "@/lib/changes";
 
 export default function HistoryPage() {
-  const { t, log, scan, undo, notify, mode, shared } = useApp();
+  const { t, log, scan, undo, notify, mode, shared, me, members } = useApp();
   const h = t.c.h;
   const { name, what, show, time } = useTargetText();
   const f = useListParams();
@@ -25,6 +25,7 @@ export default function HistoryPage() {
     x.kind === "conflict" ? h.fail.conflict(show(a, x.current)) : x.kind === "invalid" ? t.c.error[x.error] : h.fail[x.kind];
   const afterText = (a: Applied) => (a.field === "images" && !a.undo ? `${h.addedImage}: ${a.after}` : show(a, a.after));
 
+  const who = (id?: string) => (members.length > 1 && members.find((m) => m.id === id)?.label) || "";
   const ask = (a: Applied) => {
     setTarget(a);
     dialog.current?.showModal();
@@ -64,7 +65,7 @@ export default function HistoryPage() {
             <ul className="drafts log">
               {rows.slice(0, f.shown).map((a) => (
                 <li key={a.id}>
-                  <div className="d-name"><b>{name(a)}</b><small>{what(a)} · {a.undo ? h.undone : h.saved} {time(a.at)}</small></div>
+                  <div className="d-name"><b>{name(a)}</b><small>{what(a)} · {a.undo ? h.undone : h.saved} {time(a.at)}{who(a.by) && ` · ${who(a.by)}`}</small></div>
                   <div className="diff">
                     <div><small>{t.c.before}</small><span className="old">{a.field === "images" && a.undo ? h.addedImage : show(a, a.before)}</span></div>
                     <ArrowRight size={20} aria-hidden="true" />
@@ -72,7 +73,7 @@ export default function HistoryPage() {
                   </div>
                   {!a.undo && (
                     <div className="d-act">
-                      {a.undoneAt ? <small className="undone">{h.already(time(a.undoneAt))}</small> : (
+                      {a.undoneAt ? <small className="undone">{h.already(time(a.undoneAt))}</small> : me.can && (
                         <button type="button" className="btn ghost" onClick={() => ask(a)} aria-label={`${h.undo}: ${name(a)}, ${what(a)}`}><Undo2 size={18} aria-hidden="true" />{h.undo}</button>
                       )}
                     </div>

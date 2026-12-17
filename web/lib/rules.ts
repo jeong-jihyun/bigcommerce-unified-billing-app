@@ -1,3 +1,4 @@
+import { NO_POLICY, type Policy, severityOf } from "./policy";
 import type { Issue, Product, RuleException, RuleId, ScanResult, Severity } from "./types";
 
 export const RULES: { id: RuleId; severity: Severity; field: string }[] = [
@@ -10,7 +11,6 @@ export const RULES: { id: RuleId; severity: Severity; field: string }[] = [
 ];
 
 const RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
-const severityOf = (id: RuleId) => RULES.find((r) => r.id === id)!.severity;
 
 /** 설명은 HTML로 오므로 태그와 빈칸만 남은 값도 비어 있는 것으로 본다. */
 export function isBlankHtml(html: string): boolean {
@@ -18,18 +18,21 @@ export function isBlankHtml(html: string): boolean {
   return html.replace(/<[^>]*>/g, "").replace(/&nbsp;|\s/g, "") === "";
 }
 
-export function runChecks(products: Product[]): ScanResult {
+export function runChecks(products: Product[], policy: Policy = NO_POLICY): ScanResult {
   const issues: Issue[] = [];
   const exceptions: RuleException[] = [];
-  const push = (rule: RuleId, p: Product, value: string, extra: Partial<Issue> = {}) =>
+  const skip = new Set(policy.skips.map((s) => `${s.productId}:${s.rule}`));
+  const push = (rule: RuleId, p: Product, value: string, extra: Partial<Issue> = {}) => {
+    if (policy.off.includes(rule) || skip.has(`${p.id}:${rule}`)) return;
     issues.push({
       rule,
-      severity: severityOf(rule),
+      severity: severityOf(rule, policy),
       productId: p.id,
       field: RULES.find((r) => r.id === rule)!.field,
       value,
       ...extra,
     });
+  };
 
   for (const p of products) {
     if (p.imageCount === 0) push("CAT-001", p, "0");
@@ -68,9 +71,9 @@ export type RuleGroup = { rule: RuleId; severity: Severity; productIds: number[]
 
 /** 운영 우선순위: 심각도 → 영향 상품 수 → 규칙 번호 */
 export function groupByRule(issues: Issue[]): RuleGroup[] {
-  return RULES.map(({ id, severity }) => {
+  return RULES.map(({ id, severity: normal }) => {
     const mine = issues.filter((i) => i.rule === id);
-    return { rule: id, severity, issues: mine, productIds: [...new Set(mine.map((i) => i.productId))] };
+    return { rule: id, severity: mine[0]?.severity ?? normal, issues: mine, productIds: [...new Set(mine.map((i) => i.productId))] };
   })
     .filter((g) => g.productIds.length > 0)
     .sort(

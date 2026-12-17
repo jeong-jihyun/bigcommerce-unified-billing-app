@@ -21,6 +21,15 @@ export async function requireStore(req: Request): Promise<Ctx> {
   return { ...s, token };
 }
 
+export async function readBody(req: Request, max = 1_000_000): Promise<Record<string, unknown>> {
+  const text = await req.text();
+  if (text.length > max) throw new HttpError(413, "large");
+  let v: unknown;
+  try { v = JSON.parse(text); } catch {}
+  if (!v || typeof v !== "object" || Array.isArray(v)) throw new HttpError(400, "bad");
+  return v as Record<string, unknown>;
+}
+
 export function respond(fn: () => Promise<unknown>): Promise<Response> {
   return fn().then(
     (data) => Response.json(data, { headers: { "Cache-Control": "no-store" } }),

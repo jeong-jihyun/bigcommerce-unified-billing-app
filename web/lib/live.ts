@@ -1,5 +1,6 @@
 import type { Applied, Draft, Failure } from "./changes";
-import type { StoreInfo } from "./store-info";
+import type { Policy, PolicyPatch } from "./policy";
+import type { Me, Member, StoreInfo } from "./store-info";
 import type { Product } from "./types";
 
 // 쇼핑몰 안에서 열렸을 때의 출입증. 쿠키는 관리 화면 안(iframe)에서 막힐 수 있어 쓰지 않는다.
@@ -23,7 +24,7 @@ export function readEntry(): { live: boolean; problem: Problem | null } {
 
 export type Problem = "expired" | "install" | "failed";
 export class LiveError extends Error {
-  constructor(public problem: Problem) { super(problem); }
+  constructor(public problem: Problem | "denied") { super(problem); }
 }
 
 async function call<X>(path: string, init?: RequestInit): Promise<X> {
@@ -32,6 +33,7 @@ async function call<X>(path: string, init?: RequestInit): Promise<X> {
     r = await fetch(path, { ...init, headers: { Authorization: `Bearer ${session}`, "Content-Type": "application/json" } });
   } catch { throw new LiveError("failed"); }
   if (r.status === 401) throw new LiveError("expired");
+  if (r.status === 403) throw new LiveError("denied"); // 그사이 권한이 바뀐 경우
   if (!r.ok) throw new LiveError("failed");
   return r.json();
 }
@@ -52,11 +54,16 @@ const post = (body: object) => call<Saved>("/api/apply", { method: "POST", body:
 export const sendDraft = (d: Draft) => post({ id: d.id, rule: d.rule, productId: d.productId, variantId: d.variantId, field: d.field, before: d.before, after: d.after });
 export const sendUndo = (id: string) => post({ undo: true, id });
 
-/** 서버의 이력을 읽는다. 이 브라우저에만 남아 있던 기록이 있으면 함께 올린다. */
-export async function syncHistory(local: Applied[]): Promise<Applied[]> {
-  const { log } = await call<{ log: Applied[] }>("/api/history");
-  const known = new Set(log.map((a) => a.id));
-  const missing = local.filter((a) => !known.has(a.id)).slice(0, 500);
-  if (missing.length === 0) return log;
-  return (await call<{ log: Applied[] }>("/api/history", { method: "POST", body: JSON.stringify({ log: missing }) })).log;
+export type State = { policy: Policy; drafts: Draft[]; members: Member[]; me: Me; log: Applied[] };
+/** 서버에 있는 이력·수정안·설정을 읽는다. 이 브라우저에만 남아 있던 것이 있으면 함께 올린다. */
+export async function syncState(localLog: Applied[], localDrafts: Draft[]): Promise<State> {
+  const now = await call<State>("/api/state");
+  const known = new Set(now.log.map((a) => a.id)), open = new Set(now.drafts.map((d) => d.id));
+  const log = localLog.filter((a) => !known.has(a.id)).slice(0, 500);
+  const drafts = localDrafts.filter((d) => !open.has(d.id)).slice(0, 500);
+  return log.length + drafts.length ? call<State>("/api/state", { method: "POST", body: JSON.stringify({ log, drafts }) }) : now;
 }
+const send = <X,>(path: string, body: object) => call<X>(path, { method: "POST", body: JSON.stringify(body) });
+export const sendDrafts = (put: Draft[], remove: string[]) => send("/api/drafts", { put: put.map((d) => ({ ...d, failure: undefined })), remove });
+export const sendPolicy = (c: PolicyPatch) => send<{ policy: Policy }>("/api/policy", c);
+export const sendMember = (id: string, can: boolean) => send("/api/members", { id, can });

@@ -11,7 +11,7 @@ import { RULES } from "@/lib/rules";
 import type { Issue } from "@/lib/types";
 
 export default function IssuesPage() {
-  const { t, lang, products, scan } = useApp();
+  const { t, lang, products, scan, policy } = useApp();
   const f = useListParams();
   const [open, setOpen] = useState<Issue | null>(null);
   const issues = scan.result?.issues;
@@ -29,7 +29,7 @@ export default function IssuesPage() {
         <section className="card list-card">
           <div className="filters">
             <SearchBox label={t.l.searchIssues} value={f.rawQ} onChange={f.setQ} />
-            <Select label={t.l.rule} value={rule} onChange={(v) => f.set({ rule: v })} options={[["", t.l.allRules], ...RULES.map((r): [string, string] => [r.id, t.rules[r.id].title])]} />
+            <Select label={t.l.rule} value={rule} onChange={(v) => f.set({ rule: v })} options={[["", t.l.allRules], ...RULES.filter((r) => !policy.off.includes(r.id)).map((r): [string, string] => [r.id, t.rules[r.id].title])]} />
             <Select label={t.l.sort} value={sort} onChange={(v) => f.set({ sort: v })} options={[["", t.l.sortSev], ["name", t.l.sortName]]} />
             <Chips label={t.l.filterSev} value={sev} onChange={(v) => f.set({ sev: v })} options={[
               { key: "", text: t.l.all, count: view.counts.all },

@@ -43,18 +43,18 @@ export const listsEn: Lists = {
 };
 
 export const notesKo: Record<RuleId, string> = {
-  "CAT-001": "옵션에만 이미지가 있는 상품은 실제 연결 단계에서 따로 확인합니다.",
+  "CAT-001": "상품 이미지만 봅니다. 옵션에만 이미지가 있어도 문제로 봅니다.",
   "CAT-002": "이미지나 동영상이 든 설명은 비어 있지 않은 것으로 봅니다.",
   "CAT-003": "옵션이 있는 상품은 옵션마다 SKU를 봅니다. 중복 SKU는 BigCommerce가 저장을 막습니다.",
   "CAT-004": "가격을 숨긴 견적 상품은 0원이어도 문제로 보지 않습니다.",
   "CAT-005": "배송하지 않는 디지털 상품은 무게를 보지 않습니다.",
-  "CAT-006": "비어 있어도 판매는 할 수 있어 심각도를 낮게 두었습니다.",
+  "CAT-006": "비어 있어도 판매는 할 수 있습니다.",
 };
 export const notesEn: Record<RuleId, string> = {
-  "CAT-001": "Products with images only on their options will be reviewed once a live store is connected.",
+  "CAT-001": "Only product images count. A product with images only on its options is still flagged.",
   "CAT-002": "A description containing an image or video counts as filled in.",
   "CAT-003": "Products with options are checked option by option. BigCommerce itself blocks duplicate SKUs.",
   "CAT-004": "Quote-only products with a hidden price may be 0.",
   "CAT-005": "Digital products that don't ship are not checked for weight.",
-  "CAT-006": "Rated low because the product can still be sold without it.",
+  "CAT-006": "The product can still be sold without it.",
 };

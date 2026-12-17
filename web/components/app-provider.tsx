@@ -4,10 +4,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { type Applied, applyDraft, applyEdit, type Draft, type Edit, type Failure, readValue, revert } from "@/lib/changes";
 import { DEMO_PRODUCTS } from "@/lib/demo-catalog";
 import { DICT, LANG_COOKIE, type Lang } from "@/lib/i18n";
-import { fetchProducts, fetchStore, LiveError, type Problem, readEntry, sendDraft, sendUndo, syncHistory } from "@/lib/live";
+import { fetchProducts, fetchStore, LiveError, type Problem, readEntry, sendDraft, sendDrafts, sendMember, sendPolicy, sendUndo, syncState } from "@/lib/live";
+import { NO_POLICY, patchPolicy, type Policy, type PolicyPatch, readPolicy } from "@/lib/policy";
 import { setUnits } from "@/lib/present";
 import { runChecks, worstByProduct } from "@/lib/rules";
-import type { StoreInfo } from "@/lib/store-info";
+import type { Me, Member, StoreInfo } from "@/lib/store-info";
 import type { Product } from "@/lib/types";
 
 export type CheckJob = { at: number; total: number; flagged: number };
@@ -15,20 +16,25 @@ export type Outcome = { saved: number; failed: number };
 /** boot: 확인 중, welcome: 주소로 바로 연 첫 화면, demo: 예시, live: 실제 쇼핑몰 */
 export type Mode = "boot" | "welcome" | "demo" | "live";
 export type DemoCase = "ok" | "conflict" | "busy";
-/** 이 브라우저에 저장하는 전부. 서버 DB로 옮길 예정. edits 는 예시 상품에만 쓴다. */
-type Db = { jobs: CheckJob[]; edits: Edit[]; drafts: Draft[]; log: Applied[] };
+/** 이 브라우저에 저장하는 전부. 실제 쇼핑몰의 이력·수정안·설정은 서버가 기준이다. edits 는 예시 상품에만 쓴다. */
+type Db = {
+  jobs: CheckJob[]; edits: Edit[]; drafts: Draft[]; log: Applied[]; policy: Policy;
+  /** 수정안을 서버에 맡긴 뒤로는 서버 것이 기준이다 */
+  cloud?: boolean;
+};
 
 const DEMO_KEY = "cc_demo_v2";
 const DEMO_ON = "cc_demo_on";
 const PAGE = 10;
-const EMPTY: Db = { jobs: [], edits: [], drafts: [], log: [] };
+const EMPTY: Db = { jobs: [], edits: [], drafts: [], log: [], policy: NO_POLICY };
+const OWNER: Me = { id: "", owner: true, can: true }, STAFF: Me = { id: "", owner: false, can: false };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const list = <X,>(v: unknown): X[] => (Array.isArray(v) ? v : []);
 
 function load(key: string): Db {
   try {
     const raw = JSON.parse(localStorage.getItem(key) ?? "{}") ?? {};
-    return { jobs: list(raw.jobs), edits: list(raw.edits), drafts: list(raw.drafts), log: list(raw.log) };
+    return { jobs: list(raw.jobs), edits: list(raw.edits), drafts: list(raw.drafts), log: list(raw.log), policy: readPolicy(raw.policy), cloud: raw.cloud === true };
   } catch {
     return EMPTY; // 저장소가 막힌 브라우저(iframe 등)에서도 화면은 열려야 한다.
   }
@@ -56,8 +62,10 @@ function useAppState(initialLang: Lang) {
   const isLive = useRef(false);
   const [mode, setMode] = useState<Mode>("boot");
   const [shared, setShared] = useState(false);
+  const [me, setMe] = useState<Me>(OWNER);
+  const [members, setMembers] = useState<Member[]>([]);
   const [problem, setProblem] = useState<Problem | null>(null);
-  const [scan, setScan] = useState({ state: "idle" as "idle" | "running" | "done", read: 0, total: DEMO_PRODUCTS.length, seen: false });
+  const [scan, setScan] = useState({ state: "idle" as "idle" | "running" | "done", read: 0, total: 0, seen: false });
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const running = useRef(false);
   const t = DICT[lang];
@@ -68,7 +76,7 @@ function useAppState(initialLang: Lang) {
     setDb(dbRef.current);
   }, []);
   const products = useMemo(() => live ?? build(db.edits), [live, db.edits]);
-  const result = useMemo(() => (scan.seen ? runChecks(products) : null), [scan.seen, products]);
+  const result = useMemo(() => (scan.seen ? runChecks(products, db.policy) : null), [scan.seen, products, db.policy]);
 
   const notify = useCallback((text: string) => setToast({ id: Date.now(), text }), []);
   useEffect(() => {
@@ -78,7 +86,7 @@ function useAppState(initialLang: Lang) {
   }, [toast]);
 
   const addJob = useCallback((list: Product[]) => {
-    const flagged = worstByProduct(runChecks(list).issues).size;
+    const flagged = worstByProduct(runChecks(list, dbRef.current.policy).issues).size;
     commit((d) => ({ ...d, jobs: [{ at: Date.now(), total: list.length, flagged }, ...d.jobs].slice(0, 5) }));
     return flagged;
   }, [commit]);
@@ -108,18 +116,27 @@ function useAppState(initialLang: Lang) {
         keyRef.current = `cc_store_${info.hash}`;
         commit(() => load(keyRef.current));
       }
-      const history = syncHistory(dbRef.current.log).then(
-        (log) => { commit((d) => ({ ...d, log })); setShared(true); },
-        () => setShared(false), // 이력을 못 읽어도 점검은 계속한다
+      const local = dbRef.current;
+      const state = syncState(local.log, local.cloud ? [] : local.drafts).then(
+        (s) => {
+          // 반영에 실패한 이유는 이 브라우저만 안다. 같은 수정안이면 이어서 보여 준다.
+          const was = new Map(local.drafts.map((d) => [d.id, d]));
+          const drafts = s.drafts.map((d) => { const w = was.get(d.id); return w?.failure && w.after === d.after && w.before === d.before ? { ...d, failure: w.failure } : d; });
+          commit((d) => ({ ...d, log: s.log, drafts, policy: s.policy, cloud: true }));
+          setMe(s.me);
+          setMembers(s.members);
+          setShared(true);
+        },
+        () => { setShared(false); setMe(STAFF); }, // 못 읽어도 점검은 계속한다. 권한을 모르면 반영은 막는다
       );
       const list = await fetchProducts((read, total) => setScan((s) => ({ ...s, read, total })));
-      await history;
+      await state;
       setLive(list);
       const flagged = record || dbRef.current.jobs.length === 0 ? addJob(list) : 0;
       setScan({ state: "done", read: list.length, total: list.length, seen: true });
       return flagged;
     } catch (e) {
-      setProblem(e instanceof LiveError ? e.problem : "failed");
+      setProblem(e instanceof LiveError && e.problem !== "denied" ? e.problem : "failed");
       setScan((s) => ({ ...s, state: s.seen ? "done" : "idle" }));
       return null;
     }
@@ -171,6 +188,7 @@ function useAppState(initialLang: Lang) {
   const reset = useCallback(() => {
     if (running.current || isLive.current) return;
     commit(() => EMPTY);
+    setMe(OWNER);
     setScan({ state: "idle", read: 0, total: DEMO_PRODUCTS.length, seen: false });
     notify(t.s.resetDone);
     void check();
@@ -181,11 +199,32 @@ function useAppState(initialLang: Lang) {
     if (flagged !== null) notify(t.o.done(flagged));
   }, [check, notify, t]);
 
+  /** 서버에 저장한다. 실패하면 이유를 알리고 거짓을 돌려준다. */
+  const online = useCallback(async (fn: () => Promise<unknown>): Promise<boolean> => {
+    try { await fn(); return true; } catch (e) {
+      if (e instanceof LiveError && e.problem === "expired") setProblem("expired");
+      else notify(e instanceof LiveError && e.problem === "denied" ? t.m.denied : t.m.notSaved);
+      return false;
+    }
+  }, [notify, t]);
+
   /** 같은 항목의 수정안은 하나만 둔다. */
-  const putDrafts = useCallback((next: Draft[], removeIds: string[] = []) => {
+  const putDrafts = useCallback(async (next: Draft[], removeIds: string[] = []): Promise<boolean> => {
+    if (isLive.current && !(await online(() => sendDrafts(next, removeIds)))) return false;
     const ids = new Set([...next.map((d) => d.id), ...removeIds]);
-    commit((d) => ({ ...d, drafts: [...d.drafts.filter((x) => !ids.has(x.id)), ...next] }));
-  }, [commit]);
+    commit((d) => ({ ...d, drafts: [...d.drafts.filter((x) => !ids.has(x.id)), ...next.map((x) => ({ ...x, by: me.id }))] }));
+    return true;
+  }, [commit, me.id, online]);
+
+  const changePolicy = useCallback(async (c: PolicyPatch): Promise<boolean> => {
+    if (!isLive.current) commit((d) => ({ ...d, policy: patchPolicy(d.policy, c) }));
+    else if (!(await online(async () => { const { policy } = await sendPolicy(c); commit((d) => ({ ...d, policy })); }))) return false;
+    return true;
+  }, [commit, online]);
+  const allowMember = useCallback(async (id: string, can: boolean) => {
+    if (await online(() => sendMember(id, can))) setMembers((m) => m.map((x) => (x.id === id ? { ...x, can } : x)));
+  }, [online]);
+  const viewAs = useCallback((staff: boolean) => { if (!isLive.current) setMe(staff ? STAFF : OWNER); }, []);
 
   const replaceLive = useCallback((fresh?: Product) => {
     if (fresh) setLive((now) => now && now.map((p) => (p.id === fresh.id ? fresh : p)));
@@ -211,7 +250,7 @@ function useAppState(initialLang: Lang) {
             entry = r.entry;
             replaceLive(r.product);
           } catch (e) {
-            failure = { kind: "busy" };
+            failure = { kind: e instanceof LiveError && e.problem === "denied" ? "denied" : "busy" };
             if (e instanceof LiveError && e.problem === "expired") setProblem("expired");
           }
         } else {
@@ -270,7 +309,7 @@ function useAppState(initialLang: Lang) {
       return null;
     } catch (e) {
       if (e instanceof LiveError && e.problem === "expired") setProblem("expired");
-      return { kind: "busy" };
+      return { kind: e instanceof LiveError && e.problem === "denied" ? "denied" : "busy" };
     } finally {
       running.current = false;
     }
@@ -278,8 +317,8 @@ function useAppState(initialLang: Lang) {
 
   const scanView = useMemo(() => ({ state: scan.state, read: scan.read, total: scan.total, result }), [scan.state, scan.read, scan.total, result]);
   return useMemo(
-    () => ({ lang, setLang, t, mode, startDemo, shared, products, store, problem, retry: () => void check(false), scan: scanView, jobs: db.jobs, drafts: db.drafts, log: db.log, checkNow, reset, putDrafts, approve, undo, toast, notify }),
-    [lang, setLang, t, mode, startDemo, shared, products, store, problem, check, scanView, db, checkNow, reset, putDrafts, approve, undo, toast, notify],
+    () => ({ lang, setLang, t, mode, startDemo, shared, me, members, policy: db.policy, changePolicy, allowMember, viewAs, products, store, problem, retry: () => void check(false), scan: scanView, jobs: db.jobs, drafts: db.drafts, log: db.log, checkNow, reset, putDrafts, approve, undo, toast, notify }),
+    [lang, setLang, t, mode, startDemo, shared, me, members, changePolicy, allowMember, viewAs, products, store, problem, check, scanView, db, checkNow, reset, putDrafts, approve, undo, toast, notify],
   );
 }
 

@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { issueValue } from "@/lib/present";
 import type { Issue } from "@/lib/types";
 import { useApp } from "./app-provider";
@@ -10,7 +10,8 @@ import { StatusTag } from "./list-kit";
 
 
 export function IssuePanel({ issue, onClose }: { issue: Issue | null; onClose: () => void }) {
-  const { t, lang, products } = useApp();
+  const { t, lang, products, me, changePolicy, notify } = useApp();
+  const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -35,7 +36,15 @@ export function IssuePanel({ issue, onClose }: { issue: Issue | null; onClose: (
         </dl>
         <Link href={`/products/${p.id}/fix`} className="btn primary">{t.c.fix}</Link>
         <Link href={`/products/${p.id}`} className="btn ghost">{t.l.openProduct}</Link>
-        <p className="help">{t.l.noAuto}</p>
+        {me.owner && (
+          <button type="button" className="btn ghost" disabled={busy} onClick={async () => {
+            setBusy(true);
+            const ok = await changePolicy({ kind: "skip", on: true, skip: { productId: p.id, rule: issue.rule, name: p.name } });
+            setBusy(false);
+            if (ok) { ref.current?.close(); notify(t.m.skipped); }
+          }}>{t.m.skip}</button>
+        )}
+        <p className="help">{me.owner ? t.m.skipHelp : t.l.noAuto}</p>
       </div>
     </dialog>
   );

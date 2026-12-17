@@ -9,7 +9,7 @@ import { useTargetText } from "@/components/use-target-text";
 import type { Draft } from "@/lib/changes";
 
 export default function ChangesPage() {
-  const { t, store, scan, drafts, log, putDrafts, approve, notify } = useApp();
+  const { t, store, shared, me, members, scan, drafts, log, putDrafts, approve, notify } = useApp();
   const [off, setOff] = useState<Set<string>>(new Set()); // 기본은 모두 선택, 뺀 것만 기억
   const [demo, setDemo] = useState<DemoCase>("ok");
   const [step, setStep] = useState<{ n: number; of: number } | null>(null);
@@ -25,6 +25,7 @@ export default function ChangesPage() {
     d.failure?.kind === "conflict" ? t.c.fail.conflict(show(d, d.failure.current))
       : d.failure?.kind === "invalid" ? t.c.error[d.failure.error]
       : d.failure && t.c.fail[d.failure.kind];
+  const who = (id?: string) => (members.length > 1 && members.find((m) => m.id === id)?.label) || "";
   const toggle = (id: string) => setOff((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
 
   const run = async () => {
@@ -66,15 +67,15 @@ export default function ChangesPage() {
         <section className="card">
           <div className="wait-head">
             <h2>{t.c.waiting(drafts.length)}</h2>
-            {open.length > 1 && (
+            {me.can && open.length > 1 && (
               <label className="check"><input type="checkbox" checked={picked.length === open.length} onChange={(e) => setOff(e.target.checked ? new Set() : new Set(open.map((d) => d.id)))} />{t.c.selectAll}</label>
             )}
           </div>
           <ul className="drafts">
             {drafts.map((d) => (
               <li key={d.id} className={d.failure ? "failed" : undefined}>
-                <label className="check"><input type="checkbox" aria-label={t.c.select(`${name(d)}, ${what(d)}`)} disabled={blocked(d)} checked={!blocked(d) && !off.has(d.id)} onChange={() => toggle(d.id)} /></label>
-                <div className="d-name"><b>{name(d)}</b><small>{what(d)}</small></div>
+                <label className="check" hidden={!me.can}><input type="checkbox" aria-label={t.c.select(`${name(d)}, ${what(d)}`)} disabled={blocked(d)} checked={!blocked(d) && !off.has(d.id)} onChange={() => toggle(d.id)} /></label>
+                <div className="d-name"><b>{name(d)}</b><small>{what(d)}{who(d.by) && ` · ${who(d.by)}`}</small></div>
                 <div className="diff">
                   <div><small>{t.c.before}</small><span className="old">{show(d, d.before)}</span></div>
                   <ArrowRight size={20} aria-hidden="true" />
@@ -82,17 +83,16 @@ export default function ChangesPage() {
                 </div>
                 <div className="d-act">
                   <Link className="link" href={`/products/${d.productId}/fix`}>{t.c.edit}</Link>
-                  <button type="button" className="icon-btn" aria-label={`${t.c.remove}: ${name(d)}, ${what(d)}`} title={t.c.remove} onClick={() => { putDrafts([], [d.id]); notify(t.c.removed); }}><Trash2 size={20} aria-hidden="true" /></button>
+                  <button type="button" className="icon-btn" aria-label={`${t.c.remove}: ${name(d)}, ${what(d)}`} title={t.c.remove} onClick={async () => { if (await putDrafts([], [d.id])) notify(t.c.removed); }}><Trash2 size={20} aria-hidden="true" /></button>
                 </div>
                 {d.failure && (
                   <div className="d-fail">
                     <TriangleAlert size={18} aria-hidden="true" />
                     <p><b>{t.c.failed}.</b> {why(d)}</p>
                     {d.failure.kind === "conflict" && (
-                      <button type="button" className="btn ghost" onClick={() => {
+                      <button type="button" className="btn ghost" onClick={async () => {
                         const { failure, ...rest } = d;
-                        if (failure?.kind === "conflict") putDrafts([{ ...rest, before: failure.current }]);
-                        notify(t.c.rebased);
+                        if (failure?.kind === "conflict" && (await putDrafts([{ ...rest, before: failure.current }]))) notify(t.c.rebased);
                       }}>{t.c.rebase}</button>
                     )}
                   </div>
@@ -100,9 +100,9 @@ export default function ChangesPage() {
               </li>
             ))}
           </ul>
-          <div className="approve-bar">
+          {!me.can ? <p className="note">{store && !shared ? t.m.unread : t.m.staffNote}</p> : <div className="approve-bar">
             <button type="button" className="btn primary" disabled={picked.length === 0} onClick={() => dialog.current?.showModal()}>{picked.length ? t.c.approve(picked.length) : t.c.pickOne}</button>
-          </div>
+          </div>}
         </section>
       )}
 

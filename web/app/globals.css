@@ -332,6 +332,25 @@ a.back { text-decoration: none; }
   .card h2 { font-size: 20px; }
   .toast-area { left: 336px; }
 }
+.note { margin: 14px 0; padding: 12px 14px; border-radius: 12px; background: var(--blue-050); color: #1f4fae; font-size: 15px; }
+[hidden] { display: none !important; }
+.set { margin-bottom: 16px; }
+.set .help { margin: 4px 0 10px; }
+.set li { display: flex; align-items: center; gap: 10px 14px; min-height: 68px; padding: 10px 0; border-top: 1px solid var(--border); }
+.set li > span:first-child { flex: 1 1 0; min-width: 0; }
+.set b { font-weight: 600; }
+.set small { display: block; font-size: 14px; color: var(--muted); }
+.set .is-off b { color: var(--muted); }
+.set .allow { font-size: 15px; color: var(--muted); white-space: nowrap; }
+.set select { min-height: 44px; padding: 0 8px; font: inherit; font-size: 16px; color: var(--ink); border: 1px solid #c5cfde; border-radius: 10px; background: var(--surface); }
+.set select:disabled { opacity: .55; }
+@media (max-width: 379.98px) { .set li { flex-wrap: wrap; } .set li > span:first-child { flex-basis: 100%; } .set li > select, .set li > .allow { margin-right: auto; } }
+.switch { position: relative; flex: none; width: 52px; height: 44px; padding: 0; border: 0; background: none; }
+.switch::before { content: ""; position: absolute; inset: 7px 0; border-radius: 15px; background: #8794a8; transition: background .15s; }
+.switch i { position: absolute; top: 10px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch[aria-checked="true"]::before { background: var(--blue); }
+.switch[aria-checked="true"] i { transform: translateX(22px); }
+.switch:disabled { opacity: .55; }
 /* BigCommerce 관리 화면 안, 폰 크기: 틀이 실제 화면보다 길어 아래쪽이 잘린다. 아래에 붙는 것을 모두 위로 올린다. */
 @media (max-width: 767.98px) {
   [data-embed] .shell { display: flex; flex-direction: column; }

@@ -1,0 +1,4 @@
+-- 적용됨(2026-12-18): 공유 Supabase(noshow-zero)의 마이그레이션 cat_conf
+-- cat_policy(점검 규칙·예외 상품), cat_members(앱을 연 직원, 이메일은 암호문), cat_drafts(승인 대기 수정안)
+-- 함수 cat_conf(p_gate, p_op: state|role|seen|allow|forget|policy|draft_put|draft_del, p_key, p_data, p_user) 로만 다룬다.
+-- 앱을 지우면 모두 함께 지워진다. 직원의 접근을 거두면 remove-user 요청이 와서 그 직원 정보만 지운다.
