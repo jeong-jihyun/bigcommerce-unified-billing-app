@@ -36,7 +36,8 @@ export function IssuePanel({ issue, onClose }: { issue: Issue | null; onClose: (
           <div><dt>{t.l.field}</dt><dd><code>{issue.field}</code></dd></div>
           <div><dt>{t.l.note}</dt><dd>{t.notes[issue.rule]}</dd></div>
         </dl>
-        <Link href={`/products/${p.id}`} className="btn primary">{t.l.openProduct}</Link>
+        <Link href={`/products/${p.id}/fix`} className="btn primary">{t.c.fix}</Link>
+        <Link href={`/products/${p.id}`} className="btn ghost">{t.l.openProduct}</Link>
         <p className="help">{t.l.noAuto}</p>
       </div>
     </dialog>

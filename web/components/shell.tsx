@@ -48,7 +48,8 @@ export function LangSwitch() {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { t, toast } = useApp();
+  const { t, toast, drafts } = useApp();
+  const badge = (key: string) => key === "changes" && drafts.length > 0 && <span className="badge" title={t.c.waiting(drafts.length)}>{drafts.length}</span>;
   const path = usePathname().replace(/^\/products\/.*/, "/products");
   return (
     <div className="shell">
@@ -59,6 +60,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Link key={key} href={href} aria-current={path === href ? "page" : undefined}>
               <Icon size={20} aria-hidden="true" />
               {t.nav[key]}
+              {badge(key)}
             </Link>
           ))}
         </nav>
@@ -79,6 +81,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Link key={key} href={href} aria-current={(on as readonly string[]).includes(path) ? "page" : undefined}>
               <Icon size={22} aria-hidden="true" />
               {t.navShort[key]}
+              {badge(key)}
             </Link>
           );
         })}

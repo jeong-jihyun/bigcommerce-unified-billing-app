@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useApp } from "@/components/app-provider";
@@ -13,7 +14,7 @@ import type { Issue, RuleId } from "@/lib/types";
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
-  const { t, lang, products, scan } = useApp();
+  const { t, lang, products, scan, drafts } = useApp();
   const router = useRouter();
   const [open, setOpen] = useState<Issue | null>(null);
   const p = products.find((x) => String(x.id) === id);
@@ -88,6 +89,8 @@ export default function ProductPage() {
                 ))}
               </ul>
             )}
+            {issues && issues.length > 0 && <Link href={`/products/${p.id}/fix`} className="btn primary">{t.c.fix}</Link>}
+            {drafts.some((d) => d.productId === p.id) && <p className="help">{t.c.pending}. <Link className="link" href="/changes">{t.c.openChanges}</Link></p>}
           </section>
         </div>
       </div>
