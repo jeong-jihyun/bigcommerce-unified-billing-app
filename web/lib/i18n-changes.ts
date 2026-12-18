@@ -9,7 +9,7 @@ export const changesKo = {
     description: "상품 설명의 앞부분을 가져왔습니다.",
   },
   toCompare: "전후 비교하기", fillOne: "고칠 값을 하나 이상 넣어 주세요.", nothing: "이 상품은 고칠 것이 없어요.", notYet: "아직 스토어에 반영되지 않습니다. 다음 화면에서 비교하고 승인합니다.",
-  label: { images: "대표 이미지 주소", description: "상품 설명", sku: "SKU", price: "가격", weight: "배송 무게", meta_description: "검색 설명" } as Record<Field, string>,
+  label: { images: "대표 이미지 주소", description: "상품 설명", sku: "SKU", price: "가격", weight: "배송 무게", meta_description: "구글 소개글" } as Record<Field, string>,
   hint: { images: "https://로 시작하는 이미지 주소", description: "구매자가 보는 설명", sku: "스토어 안에서 하나뿐인 값", price: "예: 19.90", weight: "예: 0.45", meta_description: "검색 결과에 보이는 짧은 설명" } as Record<Field, string>,
   error: {
     number: "숫자로 넣어 주세요. 소수점은 마침표를 씁니다. 예: 0.45", positive: "0보다 큰 값으로 넣어 주세요.", decimals2: "소수 둘째 자리까지 넣을 수 있어요.", decimals4: "소수 넷째 자리까지 넣을 수 있어요.", tooBig: "값이 너무 커요.",

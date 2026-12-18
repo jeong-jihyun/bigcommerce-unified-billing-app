@@ -4,7 +4,7 @@ import type { RuleId } from "./types";
 export const settingsKo = {
   about: {
     "CAT-001": "상품 사진", "CAT-002": "상품 페이지 본문에 나오는 긴 글", "CAT-003": "재고 관리에 쓰는 상품 번호",
-    "CAT-004": "판매 가격", "CAT-005": "배송비 계산에 쓰는 무게", "CAT-006": "구글 같은 검색 결과에 나오는 짧은 소개 글",
+    "CAT-004": "판매 가격", "CAT-005": "배송비 계산에 쓰는 무게", "CAT-006": "구글 같은 검색 결과에 나오는 짧은 글",
   } as Record<RuleId, string>,
   turned: (r: string, on: boolean) => `${r}: 점검을 ${on ? "켰어요" : "껐어요"}`,
   rules: "점검 규칙", rulesHelp: "끄면 그 문제는 점검에서 나오지 않습니다. 바꾸면 바로 적용됩니다.", use: (r: string) => `${r} 점검하기`, level: (r: string) => `${r} 중요도`,

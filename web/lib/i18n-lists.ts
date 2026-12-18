@@ -17,7 +17,7 @@ export const listsKo = {
   close: "닫기", openProduct: "상품 자세히 보기", noAuto: "확인만 하는 화면입니다. 승인 없이 상품을 바꾸지 않습니다.",
   back: "목록으로", notFound: "상품을 찾을 수 없어요", notFoundHelp: "주소가 바뀌었거나 없는 상품입니다.",
   info: "상품 정보", options: "옵션", option: "옵션", inherits: "상품과 같음", hidden: "가격 숨김 (견적 상품)",
-  digital: "디지털 (배송 없음)", physical: "배송 상품", type: "상품 종류", sku: "SKU", image: "이미지", desc: "설명", meta: "검색 설명",
+  digital: "디지털 (배송 없음)", physical: "배송 상품", type: "상품 종류", sku: "SKU", image: "이미지", desc: "설명", meta: "구글 소개글",
   issues: "찾은 문제", seeIssues: "점검 결과에서 보기", seeProduct: "상품 보기",
 };
 export type Lists = typeof listsKo;

@@ -34,7 +34,7 @@ export default function SettingsPage() {
             const on = !policy.off.includes(id), title = t.rules[id].title;
             return (
               <li key={id} className={on ? undefined : "is-off"}>
-                <span><b>{title}</b><small>{m.about[id]}</small><small className="now">{on ? m.found(found.get(id) ?? 0) : m.off}</small></span>
+                <span><b>{title}</b><small>{m.about[id]}</small><small className={on && found.get(id) ? "now has" : "now"}>{on ? m.found(found.get(id) ?? 0) : m.off}</small></span>
                 <select aria-label={m.level(title)} value={severityOf(id, policy)} disabled={locked || !on} onChange={(e) => { const severity = e.target.value as Severity; void changePolicy({ kind: "severity", rule: id, severity }); }}>
                   {(["high", "medium", "low"] as const).map((s) => <option key={s} value={s}>{t.severity[s]}</option>)}
                 </select>
