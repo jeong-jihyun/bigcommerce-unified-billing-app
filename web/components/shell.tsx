@@ -51,7 +51,7 @@ export function LangSwitch() {
 export function Shell({ children }: { children: React.ReactNode }) {
   const { t, toast, drafts, store, problem, retry, scan, mode, startDemo } = useApp();
   const badge = (key: string) => key === "changes" && drafts.length > 0 && <span className="badge" title={t.c.waiting(drafts.length)}>{drafts.length}</span>;
-  const path = usePathname().replace(/^\/products\/.*/, "/products");
+  const path = usePathname().replace(/^\/products\/.*/, "/products").replace(/^\/bulk$/, "/issues");
   if (mode === "welcome") {
     return (
       <div className="welcome">

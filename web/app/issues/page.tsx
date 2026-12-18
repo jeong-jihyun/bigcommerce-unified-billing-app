@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, ListChecks } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { IssuePanel } from "@/components/issue-panel";
@@ -25,6 +26,7 @@ export default function IssuesPage() {
         <h1>{t.nav.issues}</h1>
         {issues && <p>{issues.length ? t.l.issuesIntro(issues.length, new Set(issues.map((i) => i.productId)).size) : t.l.noIssues}</p>}
       </div>
+      {!!issues?.length && <Link href={rule ? `/bulk?rule=${rule}` : "/bulk"} className="btn primary to-bulk"><ListChecks size={20} aria-hidden="true" />{t.b.open}</Link>}
       {!view ? <Waiting /> : (
         <section className="card list-card">
           <div className="filters">

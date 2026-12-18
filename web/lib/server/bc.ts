@@ -41,7 +41,7 @@ export function respond(fn: () => Promise<unknown>): Promise<Response> {
   );
 }
 
-async function bc(ctx: Ctx, path: string, init: { method?: string; body?: unknown } = {}, retry = true): Promise<Response> {
+async function bc(ctx: Ctx, path: string, init: { method?: string; body?: unknown } = {}, tries = 3): Promise<Response> {
   const r = await fetch(`${BC_API}/stores/${ctx.store}${path}`, {
     method: init.method ?? "GET",
     headers: { "X-Auth-Token": ctx.token, Accept: "application/json", ...(init.body ? { "Content-Type": "application/json" } : {}) },
@@ -49,11 +49,11 @@ async function bc(ctx: Ctx, path: string, init: { method?: string; body?: unknow
     cache: "no-store",
     signal: AbortSignal.timeout(20_000),
   });
-  if (r.status === 429 && retry) {
+  if (r.status === 429 && tries > 0) {
     const ms = Number(r.headers.get("x-rate-limit-time-reset-ms")) || 1000;
     if (ms <= 5000) {
       await new Promise((x) => setTimeout(x, ms + 50));
-      return bc(ctx, path, init, false);
+      return bc(ctx, path, init, tries - 1); // 429는 처리되지 않았다는 뜻이라 다시 보내도 두 번 저장되지 않는다
     }
   }
   return r;

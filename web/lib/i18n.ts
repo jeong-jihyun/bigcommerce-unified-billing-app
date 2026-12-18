@@ -1,3 +1,4 @@
+import { bulkEn, bulkKo, type BulkText } from "./i18n-bulk";
 import { settingsEn, settingsKo, type SettingsText } from "./i18n-settings";
 import { type Changes, changesEn, changesKo } from "./i18n-changes";
 import { type Lists, listsEn, listsKo, notesEn, notesKo } from "./i18n-lists";
@@ -38,8 +39,8 @@ type Dict = {
   m: SettingsText;
   c: Changes;
   notes: Record<RuleId, string>;
-  soon: { badge: (n: number) => string; back: string };
-  pages: Record<"plan", Text & { items: string[] }>;
+  plan: Text;
+  b: BulkText;
   s: { intro: string; store: string; storeName: string; storeState: string; storeLive: (n: number) => string; lang: string; langHelp: string; history: string; plan: string; reset: string; resetHelp: string; resetDo: string; resetDone: string };
 };
 
@@ -88,10 +89,8 @@ const ko: Dict = {
   m: settingsKo,
   c: changesKo,
   notes: notesKo,
-  soon: { badge: (n) => `${n}단계에서 열립니다`, back: "개요로 돌아가기" },
-  pages: {
-    plan: { title: "구독 및 요금제", body: "BigCommerce 통합청구로 구독을 관리하는 화면입니다.", items: ["요금제 선택과 결제 화면 이동", "구독 중·취소 예정·만료 상태", "요금제별 사용 범위"] },
-  },
+  plan: { title: "지금은 무료입니다", body: "모든 기능을 비용 없이 쓸 수 있습니다. 결제 기능은 열려 있지 않습니다." },
+  b: bulkKo,
   s: {
     intro: "점검 규칙, 직원 권한, 화면 언어를 정합니다.", store: "연결된 스토어", storeName: "예시 스토어", storeState: "BigCommerce에 앱을 설치해 열면 그 쇼핑몰의 상품이 나옵니다.", storeLive: (n: number) => `상품 ${n}개를 읽어 왔습니다.`,
     lang: "화면 언어", langHelp: "이 브라우저에 저장됩니다.", history: "변경 이력", plan: "구독 및 요금제",
@@ -144,10 +143,8 @@ const en: Dict = {
   m: settingsEn,
   c: changesEn,
   notes: notesEn,
-  soon: { badge: (n) => `Opens in stage ${n}`, back: "Back to overview" },
-  pages: {
-    plan: { title: "Plan & billing", body: "Manage your subscription through BigCommerce Unified Billing.", items: ["Choose a plan and go to checkout", "Active, cancelling and expired states", "What each plan includes"] },
-  },
+  plan: { title: "Free for now", body: "Every feature is available at no cost. Billing is not open." },
+  b: bulkEn,
   s: {
     intro: "Set your check rules, staff permissions and language.", store: "Connected store", storeName: "Sample store", storeState: "Install the app in BigCommerce and open it there to see your own products.", storeLive: (n: number) => `${n} products read from this store.`,
     lang: "Language", langHelp: "Saved in this browser.", history: "History", plan: "Plan & billing",
